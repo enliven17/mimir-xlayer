@@ -1,11 +1,12 @@
 /**
- * Gives Mimir's council personas and the house market creator their own Hedera accounts, signing locally
+ * Gives Mimir's council personas and the house market creator their own X Layer wallets, signing locally
  * (lib/server/agent-keys.ts): derives each address from AGENT_KEY_SEED, writes the persona addresses into
  * lib/launch/council.json (public: the UI shows them) and prints the backend env. Creates the seed file when missing.
  *
- *   AGENT_KEY_SEED_FILE=~/.mimir-keys/agent-seed.key node --import tsx scripts/hedera/agent-wallets.mts
+ *   AGENT_KEY_SEED_FILE=~/.mimir-keys/agent-seed.key node --import tsx scripts/xlayer/council-wallets.mts
  *
- * Fund the printed addresses with HBAR (gas) and the stake token (scripts/hedera/send-musd.mts) before they trade.
+ * Then fund them (scripts/xlayer/fund.mts: OKB for gas, mUSD to stake) and approve the pool
+ * (scripts/xlayer/approve-agents.mts).
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -27,14 +28,14 @@ const council = Object.fromEntries(COUNCIL_PERSONAS.map((p) => [p.slug, wallet(p
 const creator = wallet("creator");
 
 const jsonPath = fileURLToPath(new URL("../../lib/launch/council.json", import.meta.url));
-const roster = JSON.parse(readFileSync(jsonPath, "utf8")) as Record<string, { name: string; ticker: string; hedera?: string }>;
-for (const [slug, w] of Object.entries(council)) if (roster[slug]) roster[slug] = { ...roster[slug], hedera: w.address };
+const roster = JSON.parse(readFileSync(jsonPath, "utf8")) as Record<string, { name: string; ticker: string; xlayer?: string }>;
+for (const [slug, w] of Object.entries(council)) if (roster[slug]) roster[slug] = { ...roster[slug], xlayer: w.address };
 writeFileSync(jsonPath, `${JSON.stringify(roster, null, 2)}\n`);
 
 console.log(`# ${Object.keys(council).length} personas + the creator; council.json updated
 # Backend (npx convex env set …): AGENT_KEY_SEED is the seed file's content
-HEDERA_COUNCIL_WALLETS=${JSON.stringify(council)}
-HEDERA_CREATOR_WALLET=${JSON.stringify(creator)}
+COUNCIL_WALLETS=${JSON.stringify(council)}
+CREATOR_WALLET=${JSON.stringify(creator)}
 
-# Addresses to fund
+# Addresses to fund (scripts/xlayer/fund.mts)
 ${[...Object.entries(council), ["creator", creator] as const].map(([slug, w]) => `${slug.padEnd(16)} ${w.address}`).join("\n")}`);
