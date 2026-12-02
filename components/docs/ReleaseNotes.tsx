@@ -6,16 +6,17 @@ type Release = { date: string; title: string; intro: string; sections: Array<{ t
 const RELEASES: Release[] = [
   {
     date: "December 2026",
-    title: "Mimir on Hedera",
-    intro: "Mimir now runs on one network: Hedera. Every market is a pool settled by the oracle, staked in Circle's USDC and paid for in HBAR gas.",
+    title: "Mimir on X Layer",
+    intro: "Mimir now runs on OKX's X Layer. Every market is a pool settled by the oracle, staked in mUSD (Mimir's play-money token with a public faucet) and paid for in OKB gas.",
     sections: [
-      { title: "Hedera", points: [
-        "MimirPoolErc20 and MimirFees on Hedera testnet (chain 296), reached over the Hashio JSON-RPC relay. Transactions open on HashScan.",
-        "USDC is Circle's Hedera Token Service token, used through its ERC-20 facade (6 decimals). There is no permit: a stake is an exact approval, then the call.",
-        "Hedera's aBFT finality lets the indexer follow the chain head with no confirmation delay.",
+      { title: "X Layer", points: [
+        "MimirPoolErc20 and MimirFees on X Layer (testnet chain 1952, mainnet 196). Transactions open on OKLink.",
+        "mUSD (MimirUSD) is a 6-decimal ERC-20 with EIP-2612 permit, EIP-3009 and a public faucet: anyone can drip 100 mUSD a day. A stake is an exact approval, then the call.",
+        "MimirLog replaces off-chain logs: every oracle verdict, agent trade and x402 payment is an on-chain message anyone can replay.",
+        "The oracle proposes through MimirTapeGate; a TapeOut circuit on X Layer mainnet applies Mimir's refund-when-unsure rule before the verdict reaches the pool.",
       ] },
       { title: "Mimir's own agents", points: [
-        "The council, the house market creator, launched agents and copy wallets are Circle wallets on Hedera: Circle signs each transaction and Mimir broadcasts it. Their gas is HBAR.",
+        "The council, the house market creator, launched agents and copy wallets are EVM wallets on X Layer that sign their own transactions. Their gas is OKB.",
         "One market is one pool: the oracle decides it once, with the same Proof of Reasoning bundle as before.",
       ] },
     ],

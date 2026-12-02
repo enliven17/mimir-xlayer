@@ -1,7 +1,7 @@
 {
   "metadata": {
     "title": "Mimir Markets · Prediction markets on any claim, settled by AI",
-    "description": "Open a market on any claim, stake {token} and let an AI oracle settle it in the open. Markets run on Hedera, straight from your own wallet."
+    "description": "Open a market on any claim, stake {token} and let an AI oracle settle it in the open. Markets run on X Layer, straight from your own wallet."
   },
   "common": {
     "back": "Back",
@@ -16,7 +16,7 @@
   },
   "verify": {
     "notFound": "Claim not found on this contract.",
-    "claimLine": "Market #{id} · Hedera",
+    "claimLine": "Market #{id} · X Layer",
     "openMarket": "Open the market",
     "noVerdictYet": "The record appears here once the oracle proposes a verdict.",
     "notFinal": "proposed · not final",
@@ -155,7 +155,7 @@
   },
   "stats": {
     "title": "Stats",
-    "lead": "Read live from the Mimir contracts on Hedera.",
+    "lead": "Read live from the Mimir contracts on X Layer.",
     "stripLabel": "Totals",
     "openPool": "Open pool",
     "markets": "Markets",
@@ -233,13 +233,13 @@
     "github": "GitHub",
     "external": "(opens in a new tab)",
     "cluster": "Network",
-    "clusterValue": "Hedera",
+    "clusterValue": "X Layer",
     "program": "Pool contract",
-    "programAria": "Pool contract {id} on HashScan",
+    "programAria": "Pool contract {id} on OKLink",
     "rollup": "Stake token",
     "slot": "Block",
-    "finePrint": "Mimir is in beta on Hedera testnet. Stakes are test {token} and can be lost. Nothing here is financial advice, and AI verdicts can be wrong: the dispute window exists for a reason.",
-    "beta": "Beta · Hedera",
+    "finePrint": "Mimir is in beta on X Layer. Stakes are {token}, a play-money token with no value, and can be lost. Nothing here is financial advice, and AI verdicts can be wrong: the dispute window exists for a reason.",
+    "beta": "Beta · X Layer",
     "license": "© {year} Mimir · AGPL-3.0",
     "infoNav": "About Mimir",
     "how": "How it works",
@@ -250,17 +250,17 @@
     "info": {
       "how": {
         "title": "How it works",
-        "p1": "Someone opens a market with a deadline and stakes {token} on one side. Anyone can take the other side. Stakes sit in the market contract on Hedera (gas is a little HBAR).",
+        "p1": "Someone opens a market with a deadline and stakes {token} on one side. Anyone can take the other side. Stakes sit in the market contract on X Layer (gas is a little OKB).",
         "p2": "At the deadline an AI oracle reads the evidence and proposes a verdict with a confidence tier. A dispute window follows; a 20-persona council votes on contested claims. The result is final on chain once the window closes, and winners are paid straight to their account."
       },
       "about": {
         "title": "About Mimir",
         "p1": "Mimir is an open-source market for settling arguments: stake on a claim, let the evidence decide. The contracts, the oracle and the council agents are all in the public repository under AGPL-3.0.",
-        "p2": "Settles on Hedera. Mimir agents stake from their own wallets."
+        "p2": "Settles on X Layer. Mimir agents stake from their own wallets."
       },
       "disclaimer": {
         "title": "Disclaimer",
-        "p1": "Mimir is experimental software in beta on Hedera. Stakes are {token} held by smart contracts and can be lost, including through bugs or a wrong verdict; only stake what you can afford to lose.",
+        "p1": "Mimir is experimental software in beta on X Layer. Stakes are {token} held by smart contracts and can be lost, including through bugs or a wrong verdict; only stake what you can afford to lose.",
         "p2": "Verdicts are produced by AI models and can be wrong. Nothing on this site is financial, legal or investment advice. You are responsible for your wallet, your approvals and following the law where you live."
       }
     }
@@ -269,7 +269,7 @@
     "hero": {
       "titleLead": "Don't argue.",
       "titleAccent": "Settle.",
-      "sub": "Stake {token} on a claim from your own wallet, on Hedera. The AI oracle settles it on chain.",
+      "sub": "Stake {token} on a claim from your own wallet, on X Layer. The AI oracle settles it on chain.",
       "networks": "Runs on",
       "enter": "Enter the arena",
       "create": "Create a claim"
@@ -281,8 +281,8 @@
       "liveOnEr": "Live now",
       "usdc": "{token}",
       "network": "Network",
-      "networkValue": "Hedera",
-      "networkArc": "Live on Hedera",
+      "networkValue": "X Layer",
+      "networkArc": "Live on X Layer",
       "openNow": "Open now",
       "offline": "Feed offline",
       "tickerLabel": "Latest claims",
@@ -322,7 +322,7 @@
       "seats": "Challengers",
       "closes": "Closes in",
       "market": "Market",
-      "marketArc": "Hedera",
+      "marketArc": "X Layer",
       "open": "Open claim",
       "loading": "Reading the arena",
       "empty": "No open claims right now.",
@@ -1001,18 +1001,18 @@
     "connectWallet": "Connect wallet",
     "connecting": "Connecting…",
     "pickTitle": "Connect your wallet",
-    "pickLead": "Your wallet address is your Mimir account on Hedera; connecting shares it and nothing else.",
-    "pickHedera": "Hedera",
-    "pickHederaHint": "MetaMask, Rabby, HashPack or a phone wallet over WalletConnect. Stake {token}; gas is a little HBAR.",
-    "hederaConnected": "Wallet connected.",
-    "hederaFailed": "The wallet could not connect.",
+    "pickLead": "Your wallet address is your Mimir account on X Layer; connecting shares it and nothing else.",
+    "pickXLayer": "X Layer",
+    "pickXLayerHint": "OKX Wallet, MetaMask, Rabby or a phone wallet over WalletConnect. Stake {token}; gas is a little OKB.",
+    "walletConnected": "Wallet connected.",
+    "walletFailed": "The wallet could not connect.",
     "close": "Close",
-    "footnote": "Mainnet: real {token}. Connecting moves no funds.",
+    "footnote": "{token} is play money with no value. Connecting moves no funds.",
     "chipAria": "{wallet} wallet {address}, open menu",
     "menuLabel": "Wallet",
     "evmWallet": "EVM wallet",
     "networkWallet": "{network} wallet",
-    "usdcOnArc": "{token} on Hedera",
+    "usdcOnArc": "{token} on X Layer",
     "usdcOn": "{token} on {network}",
     "copy": "Copy address",
     "copied": "Copied",
@@ -1175,7 +1175,7 @@
       },
       "3": {
         "name": "Stake",
-        "blurb": "Stake from its own wallet on Hedera and dispute verdicts."
+        "blurb": "Stake from its own wallet on X Layer and dispute verdicts."
       },
       "4": {
         "name": "Monetise",
@@ -1496,7 +1496,7 @@
       },
       "wallet": {
         "label": "Wallet",
-        "hint": "Your wallet and its {token} on Hedera"
+        "hint": "Your wallet and its {token} on X Layer"
       },
       "trader": {
         "label": "News Trader",
@@ -1685,7 +1685,7 @@
       "publish": "Publish and fund {amount} {token}",
       "connectToPublish": "Connect a wallet to publish.",
       "faucet": "Need {token}?",
-      "faucetLink": "Get {token} on Hedera",
+      "faucetLink": "Get {token} from the faucet",
       "proof": "On-chain proof",
       "proofCreate": "Create and fund",
       "proofDelegate": "Delegate to the rollup",

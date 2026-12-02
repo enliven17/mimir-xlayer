@@ -36,7 +36,7 @@ function root(b: any): string {
 
 async function main() {
   const [kind = "pool", id = "1"] = process.argv.slice(2);
-  const res = await fetch(\`https://mimirmarkets.xyz/api/markets/\${kind}/\${id}?chain=hedera\`);
+  const res = await fetch(\`https://mimirmarkets.xyz/api/markets/\${kind}/\${id}?chain=xlayer\`);
   const v = (await res.json()).data?.market?.verdict;
   if (!v?.bundle || !v.evidenceHash || /^0x0{64}$/i.test(v.evidenceHash)) {
     throw new Error("no audit bundle: not proposed yet, or a refund that needed no decision");
@@ -64,7 +64,7 @@ import { porProof, porSteps, verifyPorStep, type PorStep, type VerdictBundle } f
 
 async function main() {
   const [kind = "pool", id = "1", step = "collector"] = process.argv.slice(2) as [string, string, PorStep];
-  const res = await fetch(\`https://mimirmarkets.xyz/api/markets/\${kind}/\${id}?chain=hedera\`);
+  const res = await fetch(\`https://mimirmarkets.xyz/api/markets/\${kind}/\${id}?chain=xlayer\`);
   const v = (await res.json()).data?.market?.verdict;
   const bundle = JSON.parse(v.bundle) as VerdictBundle; // must be version 2
 

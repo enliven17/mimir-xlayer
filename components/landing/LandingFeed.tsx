@@ -9,7 +9,7 @@ import { arenaEnabled } from "@/components/market/arena/enabled";
 import { arcLandingFeed } from "@/lib/market/landing";
 
 /**
- * One arena feed for every landing section, live from the Convex index of Hedera markets. Sections render their own
+ * One arena feed for every landing section, live from the Convex index of X Layer markets. Sections render their own
  * loading, empty and offline states from `status`; nothing here invents a value.
  */
 export type FeedStatus = "loading" | "ready" | "error";
@@ -35,7 +35,7 @@ export function requestScrollRefresh(): void {
   requestRefresh();
 }
 
-/** Hedera: the same feed from the live Convex index; no polling, Convex pushes changes. */
+/** X Layer: the same feed from the live Convex index; no polling, Convex pushes changes. */
 function ArcLandingFeedProvider({ children }: { children: ReactNode }) {
   const markets = useQuery(api.markets.markets, { limit: 500 });
   const loaded = useRef(false);
@@ -51,7 +51,7 @@ function ArcLandingFeedProvider({ children }: { children: ReactNode }) {
 
 const OFFLINE: FeedState = { feed: null, status: "error" };
 
-/** Without the Hedera contracts and Convex configured there is no feed: the sections show their offline state. */
+/** Without the X Layer contracts and Convex configured there is no feed: the sections show their offline state. */
 export default function LandingFeedProvider({ children }: { children: ReactNode }) {
   return arenaEnabled ? <ArcLandingFeedProvider>{children}</ArcLandingFeedProvider> : <FeedContext.Provider value={OFFLINE}>{children}</FeedContext.Provider>;
 }

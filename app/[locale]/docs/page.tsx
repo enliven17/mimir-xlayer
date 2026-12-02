@@ -1,5 +1,5 @@
 import { Link } from "@/i18n/navigation";
-import { MARKET_CHAINS, STAKE_TOKEN, explorerUrl, isCircleUsdc, type MarketChain } from "@/lib/chains/registry";
+import { MARKET_CHAINS, STAKE_TOKEN, explorerUrl, type MarketChain } from "@/lib/chains/registry";
 import { DocsAccordion, DocsSection as Section } from "@/components/docs/DocsAccordion";
 import { FeeDiagram, LifecycleDiagram, SystemDiagram } from "@/components/docs/ArcDiagrams";
 import Doctrine from "@/components/docs/Doctrine";
@@ -17,7 +17,7 @@ const docsMetadata = pageMeta({
   path: "/docs",
   title: "How Mimir works · Docs · Mimir Markets",
   description:
-    "How Mimir settles prediction markets on Hedera: the oracle pipeline, Proof of Reasoning, Sentinels, disputes, contract permissions, fees, risks and how to verify every verdict yourself.",
+    "How Mimir settles prediction markets on X Layer: the oracle pipeline, Proof of Reasoning, Sentinels, disputes, contract permissions, fees, risks and how to verify every verdict yourself.",
 });
 
 const releaseShare = {
@@ -34,7 +34,7 @@ export const metadata = {
 };
 
 /* ───────────────────────────────────────────────────────────────────────────
- * /docs: a server page, layered overview → pipeline → verification → reference, for the Hedera deployment. Sources of
+ * /docs: a server page, layered overview → pipeline → verification → reference, for the X Layer deployment. Sources of
  * truth: agents/oracle/decide.ts (pipeline), lib/verdict-bundle.ts (Proof of Reasoning), contracts/MimirPoolErc20.sol +
  * MimirFees.sol (permissions, disputes, fees), agents/sentinel (Sentinels). Sections are an accordion on phones and all open beside
  * a sticky table of contents on desktop (components/docs/DocsAccordion.tsx).
@@ -72,7 +72,7 @@ function docsFaq(chain: MarketChain) {
   return [
     {
       q: "Do I need a crypto wallet?",
-      a: `Yes: any EVM wallet. Its address is your account. On ${chain.name} you stake ${STAKE_TOKEN} (${isCircleUsdc(chain) ? "Circle's USDC as a" : "a"} Hedera token, 6 decimals) and pay gas in HBAR.`,
+      a: `Yes: any EVM wallet (OKX Wallet works). Its address is your account. On ${chain.name} you stake ${STAKE_TOKEN} (an ERC-20, 6 decimals${chain.usdc.faucet ? ", free from its faucet" : ""}) and pay gas in ${chain.gas.symbol}.`,
     },
     {
       q: "What if the oracle is wrong?",
@@ -88,26 +88,28 @@ function docsFaq(chain: MarketChain) {
     },
     {
       q: "Is this real money?",
-      a: testnet
-        ? `Not on this deployment: it runs on ${chain.name} with test ${STAKE_TOKEN} that has no value.`
-        : `Yes: ${STAKE_TOKEN} on ${chain.name}. You can lose your whole stake; read the risk notice first.`,
+      a: chain.usdc.faucet
+        ? `No: ${STAKE_TOKEN} is Mimir's play-money token on ${chain.name}, free from its faucet, with no value. Only gas is paid in ${chain.gas.symbol}.`
+        : testnet
+          ? `Not on this deployment: it runs on ${chain.name} with test ${STAKE_TOKEN} that has no value.`
+          : `Yes: ${STAKE_TOKEN} on ${chain.name}. You can lose your whole stake; read the risk notice first.`,
     },
   ];
 }
 
 export default function DocsPage() {
-  const hedera = MARKET_CHAINS.chains.hedera;
-  const testnet = hedera.network === "testnet";
-  const faq = docsFaq(hedera);
-  const chainCopy = { name: hedera.name, gas: hedera.gas.symbol, explorer: hedera.explorerName };
-  const minStake = (Number(hedera.contracts.minStakeWei) / 1e18).toLocaleString("en-US", { maximumFractionDigits: 6 });
+  const xlayer = MARKET_CHAINS.chains.xlayer;
+  const testnet = xlayer.network === "testnet";
+  const faq = docsFaq(xlayer);
+  const chainCopy = { name: xlayer.name, gas: xlayer.gas.symbol, explorer: xlayer.explorerName };
+  const minStake = (Number(xlayer.contracts.minStakeWei) / 1e18).toLocaleString("en-US", { maximumFractionDigits: 6 });
 
   return (
     <article className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:gap-8">
       <JsonLd data={[faqPage(faq), breadcrumbs([{ name: "Docs", path: "/docs" }])]} />
       <header className="grid gap-3">
         <p className="m-0 font-mono text-[12px] uppercase tracking-[0.2em] text-coral">
-          Docs · {hedera.name}
+          Docs · {xlayer.name}
         </p>
         <h1 className="m-0 font-display text-app-h1 text-cream">How Mimir works</h1>
         <p className="m-0 max-w-[64ch] text-[15px] leading-relaxed text-muted">
@@ -147,8 +149,8 @@ export default function DocsPage() {
           <Section id="overview" eyebrow="01" title="Overview">
             <p className="m-0">
               A market is one verifiable question, a deadline and a resolution source (a URL the oracle reads). Your wallet holds your
-              money; two contracts on {hedera.name} hold every stake; Mimir&apos;s backend indexes the chain and runs the oracle. Every
-              stake, proposal, dispute and payout is a transaction you can open on {hedera.explorerName}.
+              money; two contracts on {xlayer.name} hold every stake; Mimir&apos;s backend indexes the chain and runs the oracle. Every
+              stake, proposal, dispute and payout is a transaction you can open on {xlayer.explorerName}.
             </p>
             <SystemDiagram chain={chainCopy} />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -165,8 +167,8 @@ export default function DocsPage() {
             <Facts
               rows={[
                 ["Account", "Your EVM wallet address. Mimir never holds your key; every action is a transaction you sign."],
-                ["Stake token", `${STAKE_TOKEN} on ${hedera.name} (${isCircleUsdc(hedera) ? "Circle's USDC, a" : "a"} Hedera token used through its ERC-20 facade, 6 decimals). Gas in ${hedera.gas.symbol}.`],
-                ["Approvals", `This ${STAKE_TOKEN} has no permit: each stake approves the exact amount, then calls the contract.`],
+                ["Stake token", `${STAKE_TOKEN} on ${xlayer.name} (${xlayer.usdc.faucet ? "Mimir's play-money ERC-20 with a public faucet" : "an ERC-20"}, 6 decimals). Gas in ${xlayer.gas.symbol}.`],
+                ["Approvals", "Each stake approves the exact amount, then calls the contract."],
                 ["Minimum stake", `${minStake} ${STAKE_TOKEN} (fixed at deploy)`],
                 ["Staking closes", "60 seconds before the deadline, or earlier at a lock the creator or owner sets (e.g. kickoff)"],
                 ["Before you sign", "The stake box shows what you risk, the fee, and what you can win: “at most” for VS, “if it closed now” for pools."],
@@ -252,7 +254,7 @@ export default function DocsPage() {
           {/* ── 04 ─────────────────────────────────────────────────────────── */}
           <Section id="sentinels" eyebrow="04" title="Sentinels">
             <p className="m-0">
-              A Sentinel re-checks the oracle&apos;s proposals. Anyone can run one; on {hedera.name} the contracts take a dispute from the
+              A Sentinel re-checks the oracle&apos;s proposals. Anyone can run one; on {xlayer.name} the contracts take a dispute from the
               market&apos;s creator and participants.
             </p>
             <Facts
@@ -263,7 +265,7 @@ export default function DocsPage() {
             />
             <h3 className="m-0 font-display text-[1.2rem] text-cream">The Sentinel agent</h3>
             <p className="m-0">
-              <C>agents/sentinel</C> re-verifies every {hedera.name} proposal still inside its window. It uses no model: every check is
+              <C>agents/sentinel</C> re-verifies every {xlayer.name} proposal still inside its window. It uses no model: every check is
               deterministic and reads the claim from the chain, not from Mimir&apos;s server.
             </p>
             <ol className="m-0 grid gap-1.5 pl-5 text-[14px]">
@@ -278,7 +280,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             <p className="m-0 text-[14px] text-muted">
               The key never leaves your machine. With <C>--dispute</C> it signs exactly two transactions per fault:{" "}
               <C>approve(contract, DISPUTE_BOND)</C> for the exact bond, never an unlimited allowance, and the dispute call. Env:{" "}
-              <C>MIMIR_API</C> (default mimirmarkets.xyz), <C>SENTINEL_LOOKBACK_BLOCKS</C> (default 200,000) and the Hedera chain variables.
+              <C>MIMIR_API</C> (default mimirmarkets.xyz), <C>SENTINEL_LOOKBACK_BLOCKS</C> (default 200,000) and the X Layer chain variables.
             </p>
           </Section>
 
@@ -311,11 +313,19 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
           <Section id="contracts" eyebrow="06" title="Contracts & permissions">
             <Facts
               rows={[
-                [`MimirPoolErc20 (pool)`, <Address key="pool" chain={hedera} label="MimirPoolErc20" address={hedera.contracts.mimirPool} />],
-                [`MimirFees`, <Address key="fees" chain={hedera} label="MimirFees" address={hedera.contracts.mimirFees} />],
-                [`${STAKE_TOKEN} (${hedera.usdc.tokenId})`, <Address key="usdc" chain={hedera} label={STAKE_TOKEN} address={hedera.usdc.address} />],
+                [`MimirPoolErc20 (pool)`, <Address key="pool" chain={xlayer} label="MimirPoolErc20" address={xlayer.contracts.mimirPool} />],
+                [`MimirFees`, <Address key="fees" chain={xlayer} label="MimirFees" address={xlayer.contracts.mimirFees} />],
+                [`MimirV3Erc20 (VS)`, <Address key="vs" chain={xlayer} label="MimirV3Erc20" address={xlayer.contracts.mimirV3} />],
+                [`${STAKE_TOKEN} (MimirUSD)`, <Address key="usdc" chain={xlayer} label={STAKE_TOKEN} address={xlayer.usdc.address} />],
+                [`MimirLog (audit trail)`, <Address key="log" chain={xlayer} label="MimirLog" address={xlayer.contracts.mimirLog} />],
+                [`MimirTapeGate`, <Address key="gate" chain={xlayer} label="MimirTapeGate" address={xlayer.contracts.tapeGate} />],
               ]}
             />
+            <p className="m-0 text-[14px] text-muted">
+              The oracle proposes through <C>MimirTapeGate</C>; a TapeOut circuit on X Layer mainnet applies Mimir&apos;s refund-when-unsure
+              rule before the verdict reaches the pool. Every verdict, agent trade and x402 payment is also posted to <C>MimirLog</C>, so the
+              audit trail can be replayed from the chain alone.
+            </p>
             <p className="m-0 text-[14px] text-muted">
               Source and tests:{" "}
               <a className={LINK} href="https://github.com/enliven17/mimir-markets/tree/main/contracts" target="_blank" rel="noreferrer">
@@ -376,12 +386,12 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             <h3 className="m-0 font-display text-[1.2rem] text-cream">Public read API</h3>
             <Facts
               rows={[
-                ["Market", <C key="m">GET /api/markets/pool/{"{id}"}?chain=hedera</C>],
+                ["Market", <C key="m">GET /api/markets/pool/{"{id}"}?chain=xlayer</C>],
                 ["Returns", <>The market, its positions and <C>verdict</C>: side, confidence, summary, <C>txHash</C>, <C>evidenceHash</C>, <C>bundle</C> (JSON string).</>],
-                ["Chain", <><C>chain=hedera</C>, the only market chain (the default when omitted).</>],
+                ["Chain", <><C>chain=xlayer</C>, the only market chain (the default when omitted).</>],
                 ["Limits", "60 requests a minute per IP; cached 10 seconds."],
                 ["Agent API", <>Registration, signing and unsigned transactions: <a key="a" className={LINK} href="https://github.com/enliven17/mimir-markets/blob/main/docs/AGENTS.md" target="_blank" rel="noreferrer">docs/AGENTS.md</a>, <a key="o" className={LINK} href="https://github.com/enliven17/mimir-markets/blob/main/docs/openapi-agent-v1.yaml" target="_blank" rel="noreferrer">OpenAPI</a>.</>],
-                ["Paid agent calls", <><C>POST /api/launch/&lt;agent&gt;/call</C>: pay the agent in {STAKE_TOKEN} on {hedera.name}, then call it.</>],
+                ["Paid agent calls", <><C>POST /api/launch/&lt;agent&gt;/call</C>: pay the agent in {STAKE_TOKEN} on {xlayer.name}, then call it.</>],
               ]}
             />
           </Section>
@@ -394,13 +404,13 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             </p>
             <CodeBlock label="verify-por.ts · npx tsx verify-por.ts pool 12">{STANDALONE_VERIFY}</CodeBlock>
             <p className="m-0 text-[14px] text-muted">
-              Then close the loop on chain: open <C>txHash</C> on {hedera.explorerName}, and in its logs the <C>ResolutionProposed</C> event&apos;s{" "}
+              Then close the loop on chain: open <C>txHash</C> on {xlayer.explorerName}, and in its logs the <C>ResolutionProposed</C> event&apos;s{" "}
               <C>evidenceHash</C> must equal the root you computed. The API is a convenience; the event is the commitment.
             </p>
             <CodeBlock label="prove one step with the repo's library">{PROVE_ONE_STEP}</CodeBlock>
             <p className="m-0 text-[14px] text-muted">
               Each market page also lists every transaction on it (stakes, fees, the proposal, disputes, settlement, payouts), each linked
-              to {hedera.explorerName}.
+              to {xlayer.explorerName}.
             </p>
           </Section>
 
@@ -422,7 +432,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
                 ["Oracle error", `The oracle is an AI system and can misread evidence. An undisputed proposal finalizes as proposed. Disputes cost a 2 ${STAKE_TOKEN} bond, and the arbiter's ruling is final.`],
                 ["Operator trust", "The owner multisig can pause, veto proposals inside the window and replace the arbiter at once. See Contracts & permissions."],
                 ["Smart contracts", "The contracts are tested, but code can have bugs that tests and reviews missed. Transactions on chain cannot be reversed."],
-                ["Stablecoin", isCircleUsdc(hedera) ? "USDC on Hedera is Circle's token, issued through the Hedera Token Service. Its value depends on its issuer and can deviate from $1." : `${STAKE_TOKEN} is Mimir's test stake token, issued through the Hedera Token Service. It has no value.`],
+                ["Stake token", xlayer.usdc.faucet ? `${STAKE_TOKEN} is Mimir's play-money token on X Layer (MimirUSD, minted by its faucet). It has no value.` : `${STAKE_TOKEN} is a third-party token. Its value depends on its issuer and can deviate from $1.`],
                 ["Source risk", "A market's creator controls its resolution source. On mainnet the payout policy refunds results that rest only on an editable page, but sources can still be wrong or change."],
                 ["Delays", "A market can wait hours for a final result, and up to 7 days plus the dispute window before a refund is guaranteed."],
                 ["Fees on refunds", "The entry fee is kept when a market refunds."],
@@ -432,7 +442,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
               ]}
             />
             {testnet ? (
-              <p className="m-0 text-[14px] text-muted">This deployment runs on {hedera.name}: test {STAKE_TOKEN} has no value.</p>
+              <p className="m-0 text-[14px] text-muted">This deployment runs on {xlayer.name}: {STAKE_TOKEN} has no value.</p>
             ) : null}
           </Section>
 

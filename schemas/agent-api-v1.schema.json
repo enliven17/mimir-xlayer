@@ -89,7 +89,7 @@
         "counterPosition": { "type": "string", "description": "At most 100 UTF-8 bytes." },
         "resolutionUrl": { "type": "string", "format": "uri", "description": "https only, at most 200 bytes." },
         "category": { "type": "string", "enum": ["sports", "weather", "crypto", "culture", "custom"], "default": "custom" },
-        "stakeUsdc": { "type": "number", "minimum": 2, "description": "Sent as native USDC by the Hedera operator." },
+        "stakeUsdc": { "type": "number", "minimum": 2, "description": "Sent as mUSD by the X Layer operator." },
         "deadline": { "type": "integer", "description": "Unix seconds, 15 minutes to 90 days out." },
         "maxChallengers": { "type": "integer", "minimum": 1, "maximum": 16, "default": 16 }
       }
@@ -99,7 +99,7 @@
       "required": ["claimId", "stakeUsdc"],
       "properties": {
         "claimId": { "type": ["integer", "string"] },
-        "stakeUsdc": { "type": "number", "minimum": 2, "description": "Sent as native USDC by the Hedera operator." }
+        "stakeUsdc": { "type": "number", "minimum": 2, "description": "Sent as mUSD by the X Layer operator." }
       }
     },
     "claimBody": {
@@ -141,7 +141,7 @@
       "type": "object",
       "required": ["chainId", "to", "data", "value", "description"],
       "properties": {
-        "chainId": { "type": "integer", "description": "Hedera's chain id." },
+        "chainId": { "type": "integer", "description": "X Layer's chain id (1952 testnet, 196 mainnet)." },
         "to": { "type": "string", "description": "The market contract." },
         "data": { "type": "string", "description": "Calldata, 0x hex." },
         "value": { "type": "string", "description": "Native USDC in wei (18 dp), decimal string." },

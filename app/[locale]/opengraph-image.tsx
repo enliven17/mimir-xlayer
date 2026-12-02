@@ -47,7 +47,7 @@ export default async function Image() {
             <span style={{ color: "#FF2B2B" }}>Settle.</span>
           </div>
           <div style={{ display: "flex", marginTop: 36, fontSize: 32, lineHeight: 1.35, color: "#A89D93" }}>
-            Stake {STAKE_TOKEN} on any claim. An AI oracle settles it in the open, on Hedera.
+            Stake {STAKE_TOKEN} on any claim. An AI oracle settles it in the open, on X Layer.
           </div>
           <div style={{ display: "flex", marginTop: "auto", fontFamily: "Mono", fontSize: 24, letterSpacing: 2 }}>mimirmarkets.xyz</div>
         </div>

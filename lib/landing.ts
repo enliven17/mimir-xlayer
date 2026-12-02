@@ -17,7 +17,7 @@ export interface LandingChallenger {
 /** The subset of the API claim the landing reads. */
 export interface LandingClaim {
   id: number;
-  /** Where the claim lives; defaults to /arena/<id> (markets set /arena/hedera/<kind>/<id>). */
+  /** Where the claim lives; defaults to /arena/<id> (markets set /arena/xlayer/<kind>/<id>). */
   href?: string;
   /** How to show the id; defaults to #<id>. */
   label?: string;
@@ -66,7 +66,7 @@ export function liveStats(feed: LandingFeed | null): LiveStats {
     markets: feed.claimCount,
     resolved: feed.totalResolved,
     openPool: unitsToUsdc(feed.openPool),
-    // Hedera has no rollup: its strip shows open markets in this slot ("Open now").
+    // No rollup session here: its strip shows open markets in this slot ("Open now").
     liveOnEr: feed.claims.filter((c) => isLiveState(c.state) && (c.delegated || c.href !== undefined)).length,
   };
 }

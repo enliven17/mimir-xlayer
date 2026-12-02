@@ -7,11 +7,11 @@ import type { CSSProperties, ReactNode } from "react";
 import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export interface ChainCopy {
-  /** "Hedera", "Hedera Testnet". */
+  /** "X Layer", "X Layer Testnet". */
   name: string;
-  /** Gas token symbol: "HBAR". */
+  /** Gas token symbol: "OKB". */
   gas: string;
-  /** "HashScan". */
+  /** "OKLink". */
   explorer: string;
 }
 

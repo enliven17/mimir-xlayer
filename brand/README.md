@@ -65,14 +65,14 @@ Licences are in `source/fonts/`.
   backgrounds. A red glow sits behind the subject, never behind text.
 - The pixel scribble under a word marks the one phrase that matters ("Settle.").
 - Diagrams use dashed red flow lines, ink boxes with a hairline border, and one red-outlined box for the focus.
-- Partner logos (Hedera, Circle) come from their own brand kits, unaltered, and only next to the copy that
+- Partner logos (X Layer, OKX) come from their own brand kits, unaltered, and only next to the copy that
   names them.
 
 ## Voice
 
-- Plain and specific. Say what happens: "Stake USDC on a claim. The AI oracle settles it."
+- Plain and specific. Say what happens: "Stake mUSD on a claim. The AI oracle settles it."
 - The line: **Don't argue. Settle.**
-- Name the networks as users meet them: you connect an EVM wallet; the current rollout uses Hedera testnet.
+- Name the networks as users meet them: you connect an EVM wallet; the current rollout uses X Layer.
 - Say "the backend" or "Mimir's backend", never the vendors behind it.
 - No price talk, no promises of returns, no "to the moon".
 - Numbers are real or marked as examples.

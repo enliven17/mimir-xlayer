@@ -47,7 +47,7 @@ export const organization = {
   url: SITE_URL,
   logo: `${SITE_URL}/app/icon-512.png`,
   description:
-    "Mimir Markets is an open-source prediction market: anyone opens a market on a claim, stakes USDC on Hedera, and an AI oracle settles it in the open. Any EVM wallet on Hedera.",
+    "Mimir Markets is an open-source prediction market: anyone opens a market on a claim, stakes mUSD on X Layer, and an AI oracle settles it in the open. Any EVM wallet on X Layer, including OKX Wallet.",
   sameAs: SAME_AS,
 };
 

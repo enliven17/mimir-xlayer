@@ -18,7 +18,7 @@ import { STAKE_TOKEN } from "@/lib/chains/registry";
 export const metadata = pageMeta({
   path: "/",
   title: "Mimir Markets · Prediction markets on any claim, settled by AI",
-  description: `Open a market on any claim, stake ${STAKE_TOKEN} and let an AI oracle settle it in the open. Connect any EVM wallet; markets settle on Hedera.`,
+  description: `Open a market on any claim, stake ${STAKE_TOKEN} and let an AI oracle settle it in the open. Connect any EVM wallet; markets settle on X Layer.`,
 });
 
 
