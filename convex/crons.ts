@@ -6,10 +6,9 @@ import { internal } from "./_generated/api";
 // Sized for Convex's free plan (1M function calls and ~20 GB-hours of action compute a month): Node actions (oracle,
 // council, trader, watchdog, launch) are the expensive part, so they run hourly or close to it; the indexer is a plain
 // action every 5 minutes (~9k runs a month). User actions still index at once through markets:poke.
-// User actions still trigger instant indexing via markets:poke.
 const crons = cronJobs();
 crons.interval("discovery cleanup", { hours: 6 }, internal.discovery.sweep, {});
-// The X Layer indexer every 60s (~43k calls/mo).
+// The X Layer indexer every 5 minutes; a user action pokes it at once.
 crons.interval("xlayer indexer", { minutes: 5 }, internal.indexer.sync, { chain: "xlayer" });
 // Settles, finalizes, refunds and pays on X Layer (convex/oracle.ts).
 crons.interval("oracle", { minutes: 15 }, internal.oracle.tick, {});
