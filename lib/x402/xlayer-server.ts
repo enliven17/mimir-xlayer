@@ -47,11 +47,17 @@ function localFacilitator(): FacilitatorClient {
     waitForTransactionReceipt: (a) => client.waitForTransactionReceipt(a),
     getCode: (a) => client.getCode(a),
   } as Parameters<typeof toFacilitatorEvmSigner>[0]);
-  const facilitator = new x402Facilitator().register(X402_NETWORK, new ExactEvmFacilitator(signer));
+  return new x402Facilitator().register(X402_NETWORK, new ExactEvmFacilitator(signer)) as unknown as FacilitatorClient;
+}
+
+/** Built on first use, so a build or a deployment without the key still loads the routes (they answer 5xx when paid). */
+function lazyFacilitator(): FacilitatorClient {
+  let inner: x402Facilitator | null = null;
+  const get = () => (inner ??= localFacilitator() as unknown as x402Facilitator);
   return {
-    verify: (payload, requirements) => facilitator.verify(payload, requirements),
-    settle: (payload, requirements) => facilitator.settle(payload, requirements),
-    getSupported: async () => facilitator.getSupported(),
+    verify: (payload, requirements) => get().verify(payload, requirements),
+    settle: (payload, requirements) => get().settle(payload, requirements),
+    getSupported: async () => get().getSupported(),
   } as FacilitatorClient;
 }
 
@@ -60,7 +66,7 @@ let server: x402ResourceServer | null = null;
 /** One resource server per process; settled sales land on MimirLog's ledger topic (best effort). */
 export function x402Server(): x402ResourceServer {
   if (server) return server;
-  server = new x402ResourceServer(localFacilitator()).register(X402_NETWORK, new ExactEvmScheme());
+  server = new x402ResourceServer(lazyFacilitator()).register(X402_NETWORK, new ExactEvmScheme());
   server.onAfterSettle(async ({ requirements, result }) => {
     if (!result.success) return;
     await postLog(
