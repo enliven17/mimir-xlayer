@@ -48,7 +48,7 @@ export function RolesTable() {
             <C>resolveClaimWithCutoff</C> (VS), <C>resolve</C> / <C>resolveWithCutoff</C> (pool)
           </>,
           "After the deadline",
-          "Only proposes: with a dispute window (at least 24 h off testnet) the verdict waits out the window. Refused after the grace (GraceOver) or while paused.",
+          "Only proposes: with a dispute window (1 h by default on X Layer; at least 24 h on other chains) the verdict waits out the window. Refused after the grace (GraceOver) or while paused.",
         ],
         [
           "Audit agent (optional)",

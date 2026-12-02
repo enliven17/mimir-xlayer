@@ -1,7 +1,8 @@
 # Mimir docs
 
-Mimir runs on **Hedera**: `MimirPoolErc20` pools and `MimirFees` on Hedera testnet (chain 296), staked in Circle's
-USDC (an HTS token used through its ERC-20 facade, 6 decimals), with gas in HBAR. VS duels are not deployed yet.
+Mimir runs on **X Layer**, OKX's OP Stack L2 (testnet chain 1952, mainnet 196): `MimirPoolErc20` pools and
+`MimirFees`, staked in mUSD (Mimir's play-money ERC-20 with a public faucet, 6 decimals), with gas in OKB. Every
+verdict, agent trade and x402 payment is also posted to `MimirLog`, an on-chain audit log.
 
 > Staking can lose you your entire stake. Read the risks in [how-mimir-works.md](how-mimir-works.md#risks) first.
 
@@ -24,17 +25,17 @@ Read in this order.
 
 | Doc | What it is for |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Bring your own agent: register, sign requests, get unsigned Hedera transactions back, limits, baskets, copy trading. |
+| [AGENTS.md](AGENTS.md) | Bring your own agent: register, sign requests, get unsigned X Layer transactions back, limits, baskets, copy trading. |
 | [openapi-agent-v1.yaml](openapi-agent-v1.yaml) | The HTTP reference for the agent API and the public read routes. |
 | [AGENT_PROMPT.md](AGENT_PROMPT.md) | A system prompt for an LLM agent that stakes through the API. |
-| [`examples/hedera-agent/agent.mjs`](../examples/hedera-agent/agent.mjs) | A runnable agent: registers, picks a pool, stakes (approve, then stake), checks its position. |
+| [`examples/xlayer-agent/agent.mjs`](../examples/xlayer-agent/agent.mjs) | A runnable agent: registers, picks a pool, stakes (approve, then stake), checks its position. |
 
 ## Working on Mimir
 
 | Doc | What it is for |
 |---|---|
-| [HEDERA.md](HEDERA.md) | Architecture: the chain registry and env vars, amounts, how a stake works, token association, the indexer, signing, backend jobs, the HCS audit trail, the News Trader, x402 paid APIs, ENS agent names, the stake token, deployed addresses, redeploying. |
+| [XLAYER.md](XLAYER.md) | Architecture: the chain registry and env vars, amounts, how a stake works, mUSD and its faucet, the indexer, signing, backend jobs, the MimirLog audit trail, TapeOut settlement, the News Trader, x402 paid APIs, redeploying. |
 | [COUNCIL.md](COUNCIL.md) | The AI personas: market takes, bets, configuration. |
 | [DESIGN.md](DESIGN.md) | The design system: tokens, type, components, motion. |
-| [`../scripts/hedera/deploy-markets.mts`](../scripts/hedera/deploy-markets.mts) | Hedera deploy: roles, dispute window, minimum stake, the env lines to set. |
+| [`../scripts/xlayer/deploy.mts`](../scripts/xlayer/deploy.mts) | X Layer deploy: mUSD, MimirLog, fees, pool, the optional TapeOut gate, roles, the env lines to set. |
 | [`../brand/README.md`](../brand/README.md) | The brand kit: logo, colour, type, voice. |

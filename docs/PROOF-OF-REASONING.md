@@ -125,7 +125,7 @@ function root(b: any): string {
 
 async function main() {
   const [kind = "pool", id = "1"] = process.argv.slice(2);
-  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=hedera`);
+  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=xlayer`);
   const v = (await res.json()).data?.market?.verdict;
   if (!v?.bundle || !v.evidenceHash || /^0x0{64}$/i.test(v.evidenceHash)) {
     throw new Error("no audit bundle: not proposed yet, or a refund that needed no decision");
@@ -148,7 +148,7 @@ main().catch((err) => {
 });
 ```
 
-Then close the loop on chain. Open `txHash` on HashScan (`https://hashscan.io/testnet/transaction/<txHash>`); the
+Then close the loop on chain. Open `txHash` on OKLink (`https://www.oklink.com/x-layer-testnet/tx/<txHash>`, or `/x-layer/` on mainnet); the
 `ResolutionProposed` event's `evidenceHash` must equal the root you computed. The API is a convenience; the event is
 the commitment. You can also read it from the contract: `getProposal(id)` on `MimirPoolErc20`, or `proposals(id)` on
 `MimirV3Erc20` (field `evidenceHash`) once VS duels are deployed. If an arbiter later
@@ -162,7 +162,7 @@ import { porProof, porSteps, verifyPorStep, type PorStep, type VerdictBundle } f
 
 async function main() {
   const [kind = "pool", id = "1", step = "collector"] = process.argv.slice(2) as [string, string, PorStep];
-  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=hedera`);
+  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=xlayer`);
   const v = (await res.json()).data?.market?.verdict;
   const bundle = JSON.parse(v.bundle) as VerdictBundle; // must be version 2
 

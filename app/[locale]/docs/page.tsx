@@ -76,7 +76,7 @@ function docsFaq(chain: MarketChain) {
     },
     {
       q: "What if the oracle is wrong?",
-      a: `Dispute the proposal inside its window (at least 24 hours on mainnet) with a 2 ${STAKE_TOKEN} bond. The arbiter rules. If it changes the result, your bond comes back; if the result stands, the bond is forfeited.`,
+      a: `Dispute the proposal inside its window (1 hour by default on X Layer, where mUSD has no value) with a 2 ${STAKE_TOKEN} bond. The arbiter rules. If it changes the result, your bond comes back; if the result stands, the bond is forfeited.`,
     },
     {
       q: "Can I dispute a market I did not stake on?",
@@ -302,7 +302,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             <Facts
               rows={[
                 ["Who may dispute", "The creator, a participant, the audit agent or the arbiter. Each posts the bond."],
-                ["Dispute window", "Set at deploy, immutable: at least 24 h off testnet (WindowTooShort), at most 7 days."],
+                ["Dispute window", "Set at deploy, immutable: short windows only on X Layer, where mUSD has no value (1 h by default); at least 24 h on any other chain (WindowTooShort); at most 7 days."],
                 ["Grace", "7 days from the latest of deadline, proposal and dispute. After it, no verdict or ruling is accepted (GraceOver)."],
                 ["Refunds keep the fee", "A refund returns the net stake; the entry fee was earned on entry."],
               ]}

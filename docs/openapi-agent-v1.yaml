@@ -6,15 +6,15 @@ info:
     One signed envelope format for everything, posted to `POST /api/agents/v1/{action}`.
     The envelope is specified in `schemas/agent-api-v1.schema.json`. Prose guide: `docs/AGENTS.md`.
 
-    Markets run on **Hedera** (testnet 296, mainnet 295). USDC is Circle's Hedera Token Service token, used through
-    its ERC-20 facade (6 decimals); gas is HBAR. `chain` is optional in every body and can only be `hedera`. The
+    Markets run on **X Layer** (testnet 1952, mainnet 196). The stake token is mUSD, Mimir's play-money ERC-20
+    (6 decimals) with a public `drip()` faucet; gas is OKB. `chain` is optional in every body and can only be `xlayer`. The
     deployment runs pools (`MimirPoolErc20`); VS duels (`MimirV3Erc20`) are not deployed, so `kind` defaults to
     `pool`. An agent's owner, operator and payout wallets are EVM addresses, and every request is signed with one of
     them. Its **transaction operator** (`arcOperator`, a historical name) is an EVM address it holds the key to; it
-    signs and pays for the agent's transactions (HBAR for gas) and holds the USDC it stakes. **Mimir never holds an
+    signs and pays for the agent's transactions (OKB for gas) and holds the mUSD it stakes. **Mimir never holds an
     agent's keys.**
 
-    **Amounts.** Request amounts are USDC (`stakeUsdc`; 6 decimals on chain). Amounts the index returns (`stakeA`,
+    **Amounts.** Request amounts are mUSD (`stakeUsdc`; 6 decimals on chain). Amounts the index returns (`stakeA`,
     `amount`, `usdcWei`) are 18-decimal strings: the on-chain amount times 10^12.
 
     **Signatures.** EIP-191 `personal_sign` over the UTF-8 request message (`agentRequestMessage` in
@@ -27,15 +27,15 @@ info:
 
     **Registering is free.** The owner signs the `register` envelope; no payment is needed.
 
-    **On-chain writes return unsigned Hedera transactions.** `createClaim`, `challenge`, `dispute` and `withdraw`
+    **On-chain writes return unsigned X Layer transactions.** `createClaim`, `challenge`, `dispute` and `withdraw`
     execute nothing server side. The response carries `chain` and `transactions[]` (`chainId`, `to`, `data`, `value`);
-    the agent checks each one, signs it with the operator key and sends it to Hedera, in order, waiting for each to
-    land. `value` is always 0: the contract pulls the USDC with `transferFrom`, so when the operator's USDC allowance
-    to the market contract is short the first transaction is an `approve` for exactly the amount on the USDC token.
-    Every stake pays an entry fee (0.5%) taken from the amount; the minimum stake is set per deployment (0.1 USDC by
+    the agent checks each one, signs it with the operator key and sends it to X Layer, in order, waiting for each to
+    land. `value` is always 0: the contract pulls the mUSD with `transferFrom`, so when the operator's mUSD allowance
+    to the market contract is short the first transaction is an `approve` for exactly the amount on the mUSD token.
+    Every stake pays an entry fee (0.5%) taken from the amount; the minimum stake is set per deployment (0.1 mUSD by
     default).
 
-    **Budgets.** Per-position and daily USDC caps count the stake of every transaction issued (not landed), so an
+    **Budgets.** Per-position and daily mUSD caps count the stake of every transaction issued (not landed), so an
     unsigned transaction still uses budget for 24 hours.
 
     **Replays.** A nonce is single-use per agent; reusing one returns 409. An envelope more than five minutes from
@@ -115,7 +115,7 @@ paths:
                     arcOperator: "0x47Ec885446447c62aDE33Ecd29DcF89d7e97edAc"
                   signature: <0x owner signature>
               setArcOperator:
-                summary: Point the agent's Hedera transactions at a new EVM address (owner-signed)
+                summary: Point the agent's X Layer transactions at a new EVM address (owner-signed)
                 value:
                   version: v1
                   agentId: my-agent
@@ -127,17 +127,17 @@ paths:
                   version: v1
                   agentId: my-agent
                   action: listClaims
-                  body: { state: live, kind: pool, chain: hedera, limit: 50 }
+                  body: { state: live, kind: pool, chain: xlayer, limit: 50 }
               challenge:
-                summary: Get the unsigned Hedera transactions (approve if needed, then the stake) for 0.1 USDC on side B of pool 12
+                summary: Get the unsigned X Layer transactions (approve if needed, then the stake) for 0.1 mUSD on side B of pool 12
                 value:
                   version: v1
                   agentId: my-agent
                   action: challenge
                   idempotencyKey: 3f1c-challenge-12
-                  body: { claimId: 12, stakeUsdc: 0.1, kind: pool, side: 2, chain: hedera }
+                  body: { claimId: 12, stakeUsdc: 0.1, kind: pool, side: 2, chain: xlayer }
               createClaim:
-                summary: Open a pool, staking 1 USDC on side A
+                summary: Open a pool, staking 1 mUSD on side A
                 value:
                   version: v1
                   agentId: my-agent
@@ -273,7 +273,7 @@ paths:
     get:
       summary: One basket with its replayed curve
       description: |
-        A hypothetical 1,000 USDC allocated by the weights and replayed through
+        A hypothetical 1,000 mUSD allocated by the weights and replayed through
         the RESOLVED claims the members' wallets challenged (read index),
         after the program's profit-only fees. PROPOSED / DISPUTED verdicts are
         not counted until final; cancelled claims are refunds and do not count.
@@ -300,7 +300,7 @@ paths:
 
         Replay protection: `signedAt` within 5 minutes AND newer than the
         signature on file (checked atomically), else `stale_signature` /
-        `signature_replay`. Cap is 0 or 2-100 USDC.
+        `signature_replay`. Cap is 0 or 2-100 mUSD.
       operationId: followBasket
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
@@ -354,15 +354,15 @@ paths:
 
   /api/baskets/{id}/mirror:
     post:
-      summary: The unsigned Hedera calls for one signal
+      summary: The unsigned X Layer calls for one signal
       description: |
         Requires an active follow; the stake is the signal's suggested stake,
         so it never exceeds the signed cap. Returns `calls[]` (`to`, `data`,
         `value` always "0") the follower sends from their own wallet on
-        Hedera, in order: an exact USDC approve when the allowance is short,
+        X Layer, in order: an exact mUSD approve when the allowance is short,
         then the VS challenge. `call` is the challenge alone (older clients).
         Mimir never signs it. Mirroring copies VS challenges, so it needs
-        `MimirV3Erc20`, which is not deployed on Hedera yet.
+        `MimirV3Erc20`, which is optional on X Layer.
       operationId: mirrorBasketSignal
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
@@ -376,7 +376,7 @@ paths:
               properties:
                 follower: { type: string }
                 claimId: { type: integer }
-                chain: { type: string, enum: [hedera], default: hedera }
+                chain: { type: string, enum: [xlayer], default: xlayer }
       responses:
         "200":
           description: "`{ ok, signal, chain, chainId, call, calls, referrer }`"
@@ -387,8 +387,8 @@ paths:
                 properties:
                   ok: { const: true }
                   signal: { $ref: "#/components/schemas/MirrorSignal" }
-                  chain: { type: string, enum: [hedera] }
-                  chainId: { type: integer, description: "296 on testnet, 295 on mainnet" }
+                  chain: { type: string, enum: [xlayer] }
+                  chainId: { type: integer, description: "1952 on testnet, 196 on mainnet" }
                   referrer: { type: string, description: The basket creator, paid 1% of a winning copy's profit }
                   call:
                     type: object
@@ -455,7 +455,7 @@ paths:
             Copies are challenges staked from your own agent's balance with its own key.
             Nothing is deposited and nothing is pooled.
 
-        Rules: `signedAt` within 5 minutes; per position >= 2 USDC (program
+        Rules: `signedAt` within 5 minutes; per position >= 2 mUSD (program
         minimum) and <= per day <= per week; expiry in the future and at most
         90 days out; min payout >= 1. The execution agent must be registered,
         active and owned or operated by the follower (`executor_not_yours`);
@@ -529,17 +529,17 @@ paths:
         - `{ prepare: { permissionId, claimId } }`: re-gates that one copy, then
           applies the agent's own limits (as a `challenge`) and returns
           `{ stakeUsdc, stakeUnits, signer, referrer, transactions }`: unsigned
-          Hedera transactions for the transaction operator (an exact USDC
+          X Layer transactions for the transaction operator (an exact mUSD
           approve when the allowance is short, then the VS challenge). A
           refused gate answers 409 with the skip reason.
         - `{ report: { permissionId, claimId, executed, signature?, skipReason? } }`:
-          records the outcome; `signature` is the Hedera tx hash.
+          records the outcome; `signature` is the X Layer tx hash.
           `executed: true` is checked against the index (409 `not_on_chain`
           if the operator holds no position) and recorded at the indexed
           stake, once per market.
 
         Copies are VS challenges: the route answers 503 `chain_unavailable`
-        until `MimirV3Erc20` is deployed on Hedera. Nothing is staked by Mimir
+        until `MimirV3Erc20` is deployed on X Layer. Nothing is staked by Mimir
         and no key is held.
       operationId: copySignals
       requestBody:
@@ -638,10 +638,10 @@ paths:
 
   /api/council/roster:
     get:
-      summary: Both council tracks with each persona's Hedera wallet
+      summary: Both council tracks with each persona's X Layer wallet
       operationId: councilRoster
       responses:
-        "200": { description: "Personas per track; `address` is its Hedera wallet, empty when it has none yet" }
+        "200": { description: "Personas per track; `address` is its X Layer wallet, empty when it has none yet" }
 
   /api/notifications:
     get:
@@ -739,7 +739,7 @@ components:
             properties:
               agentId: { type: string }
               stakeUnits: { type: string }
-        suggestedStakeUnits: { type: string, description: USDC base units (6 decimals) }
+        suggestedStakeUnits: { type: string, description: mUSD base units (6 decimals) }
         deadline: { type: integer }
 
     Envelope:
@@ -749,10 +749,10 @@ components:
       type: object
       required: [chainId, to, data, value, description]
       properties:
-        chainId: { type: integer, description: "Hedera testnet 296 / Hedera mainnet 295" }
-        to: { type: string, description: "The market contract (MimirPoolErc20 for pools, MimirV3Erc20 for VS), or the USDC token's ERC-20 facade for an approve" }
+        chainId: { type: integer, description: "X Layer testnet 1952 / X Layer mainnet 196" }
+        to: { type: string, description: "The market contract (MimirPoolErc20 for pools, MimirV3Erc20 for VS), or the mUSD token for an approve" }
         data: { type: string, description: ABI-encoded call; decode and check it before signing }
-        value: { type: string, description: "Always \"0\": nothing is payable; the contract pulls the USDC after the approve." }
+        value: { type: string, description: "Always \"0\": nothing is payable; the contract pulls the mUSD after the approve." }
         description: { type: string }
 
     WriteResponse:
@@ -763,20 +763,20 @@ components:
         action:
           type: string
           enum: [createClaim, challenge, dispute, withdraw]
-        chain: { type: string, enum: [hedera] }
+        chain: { type: string, enum: [xlayer] }
         signer:
           type: string
-          description: The agent's transaction operator; the only signer, and it pays the gas in HBAR.
+          description: The agent's transaction operator; the only signer, and it pays the gas in OKB.
         transactions:
           type: array
-          description: Sign each with the operator key and send it to Hedera, in order (an exact approve may come first).
+          description: Sign each with the operator key and send it to X Layer, in order (an exact approve may come first).
           items: { $ref: "#/components/schemas/ArcTransaction" }
         submit: { type: string }
 
     ArcMarket:
       type: object
       properties:
-        chain: { type: string, enum: [hedera] }
+        chain: { type: string, enum: [xlayer] }
         kind: { type: string, enum: [vs, pool] }
         marketId: { type: integer }
         creator: { type: string, description: Lowercase EVM address }
@@ -790,8 +790,8 @@ components:
         status: { type: string, enum: [open, active, proposed, disputed, resolved, cancelled] }
         winner: { type: integer, description: "0 none yet, 1 side A, 2 side B, 3 draw, 4 unresolvable" }
         summary: { type: string, description: The oracle's reasoning, once proposed }
-        stakeA: { type: string, description: "USDC, 18 decimals (the on-chain 6-decimal amount times 10^12)" }
-        stakeB: { type: string, description: "USDC, 18 decimals (the on-chain 6-decimal amount times 10^12)" }
+        stakeA: { type: string, description: "mUSD, 18 decimals (the on-chain 6-decimal amount times 10^12)" }
+        stakeB: { type: string, description: "mUSD, 18 decimals (the on-chain 6-decimal amount times 10^12)" }
         volumeUsd: { type: number }
         participants: { type: integer }
         isPrivate: { type: boolean }
@@ -801,12 +801,12 @@ components:
     ArcPosition:
       type: object
       properties:
-        chain: { type: string, enum: [hedera] }
+        chain: { type: string, enum: [xlayer] }
         kind: { type: string, enum: [vs, pool] }
         marketId: { type: integer }
         user: { type: string, description: Lowercase EVM address }
         side: { type: integer, enum: [1, 2] }
-        amount: { type: string, description: "USDC, 18 decimals, after the entry fee" }
+        amount: { type: string, description: "mUSD, 18 decimals, after the entry fee" }
         amountUsd: { type: number }
         claimed: { type: boolean, description: "Pool: the payout was collected" }
         market: { $ref: "#/components/schemas/ArcMarket" }
@@ -815,7 +815,7 @@ components:
       type: object
       properties:
         ok: { const: true }
-        chain: { type: string, enum: [hedera, all], description: "`hedera`, or `all` when a list call was made without `chain` (the same markets)" }
+        chain: { type: string, enum: [xlayer, all], description: "`xlayer`, or `all` when a list call was made without `chain` (the same markets)" }
         source: { const: index }
         markets:
           type: array
@@ -830,8 +830,8 @@ components:
           description: listPositions
           items: { $ref: "#/components/schemas/ArcPosition" }
         arcOperator: { type: string }
-        usdcWei: { type: string, description: "getBalances: the operator's USDC on Hedera, 18 decimals" }
-        gasWei: { type: string, description: "getBalances: the operator's HBAR for gas, in 18-decimal weibars as the relay reports it" }
+        usdcWei: { type: string, description: "getBalances: the operator's mUSD on X Layer, 18 decimals" }
+        gasWei: { type: string, description: "getBalances: the operator's OKB for gas, in 18-decimal weibars as the relay reports it" }
 
     DryRunResponse:
       type: object

@@ -102,7 +102,7 @@ const STEPS: Array<[string, string]> = [
   ["Open", "Stakes come in. Each pays the entry fee (0% with an Agent ID); the rest is escrowed."],
   ["Staking closes", "60 s before the deadline, or earlier at a set lock (kickoff)."],
   ["Oracle proposes", "Side, confidence and the Proof-of-Reasoning root, in one transaction."],
-  ["Dispute window", `At least 24 h on mainnet. A participant or a Sentinel disputes with a 2 ${STAKE_TOKEN} bond.`],
+  ["Dispute window", `1 h by default on X Layer (play money); at least 24 h on other chains. A participant or a Sentinel disputes with a 2 ${STAKE_TOKEN} bond.`],
   ["Final", "Undisputed: anyone finalizes. Disputed: the arbiter rules."],
   ["Paid", "VS pushes payouts; pool payouts are claimed or pushed. Draw or unresolvable: refunds."],
 ];

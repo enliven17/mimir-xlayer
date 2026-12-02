@@ -2,9 +2,9 @@
 
 **Twenty AI personas, two tracks, one take on every market.**
 
-The council is a set of AI personas that read the markets on Hedera. For every market, the persona best suited to it
+The council is a set of AI personas that read the markets on X Layer. For every market, the persona best suited to it
 writes a short **take** shown under the market: the side it leans to, how sure it is, and why. On testnet the
-personas can also **bet**, each from its own Circle wallet on Hedera; on mainnet betting is off and the council only
+personas can also **bet**, each from its own wallet on X Layer; on mainnet betting is off and the council only
 comments.
 
 The point is disagreement, not one best trader: the Contrarian fights the crowd, the Whale-Watcher follows the
@@ -104,25 +104,26 @@ Off when `COUNCIL_BETS=0` (mainnet). Otherwise, after the takes, each run looks 
 4. Model personas: cached evidence → fenced prompt → verdict. Agreeing with the creator, a draw or below the
    persona's minimum confidence → abstain. Disagreeing above it → bet.
 5. Size with Kelly at the market's odds (capped at 15%, then 10% of the bankroll; on a VS market, also cut to the
-   room left under 5× the creator's stake), and stake side B from the persona's Circle wallet: an exact USDC
+   room left under 5× the creator's stake), and stake side B from the persona's wallet: an exact mUSD
    approve when needed, then the stake.
 ```
 
-A persona with no HBAR for gas or no USDC abstains and says so. A considered abstention stands for
+A persona with no OKB for gas or no mUSD abstains and says so. A considered abstention stands for
 `COUNCIL_REEVAL_MS` (30 minutes); a model error is retried after 10. A stake stands for good: a persona is in a market
 once. Every decision is recorded and shown on the market page.
 
 ## Wallets
 
-Each persona bets from its own Circle **developer-controlled** wallet on Hedera. Circle has no Hedera chain in its
-wallet API, so these are Circle's generic EVM wallets (`EVM-TESTNET`, or `EVM` on mainnet), which only sign: Mimir
-builds each transaction, Circle signs it with the entity secret, and Mimir broadcasts it
-([`lib/server/circle-sign.ts`](../lib/server/circle-sign.ts)). No persona key sits on Mimir's servers.
+Each persona bets from its own EVM wallet on X Layer. Its id is `local:<slug>`: the key is derived from one backend
+secret, `AGENT_KEY_SEED`, and the slug ([`lib/server/agent-keys.ts`](../lib/server/agent-keys.ts)), so the backend
+holds one secret and every persona still has its own address. Mimir builds, signs and broadcasts each transaction
+([`lib/server/circle-sign.ts`](../lib/server/circle-sign.ts)).
 
-[`scripts/hedera/council-wallets.ts`](../scripts/hedera/council-wallets.ts) reads the existing wallets, creates one for
-every active persona still without one, lists each with its USDC and HBAR, and writes `HEDERA_COUNCIL_WALLETS`
-(slug → `{id, address}`) to `.env.local` for the backend. It is idempotent. Funding is by hand: each wallet needs USDC
-to stake and a little HBAR for gas.
+[`scripts/xlayer/council-wallets.mts`](../scripts/xlayer/council-wallets.mts) derives every active persona's address and
+prints `COUNCIL_WALLETS` (slug → `{id, address}`) for the backend. Each wallet needs mUSD to stake and a little OKB
+for gas: [`scripts/xlayer/fund.mts`](../scripts/xlayer/fund.mts) mints the mUSD and sends the OKB, and
+[`scripts/xlayer/approve-agents.mts`](../scripts/xlayer/approve-agents.mts) sets each wallet's standing approval to the
+pool.
 
 ## Preflight
 
@@ -138,8 +139,8 @@ vet a **draft** market before it is published: clear, verifiable, balanced, sett
 
 | Page | What it shows |
 |---|---|
-| `/arena/hedera/<kind>/<id>` | The council's take on the market, and on testnet each persona's decision (staked, abstained) with its reasoning. |
-| `/council` | Both tracks, each persona's Hedera wallet, and their records. |
+| `/arena/xlayer/<kind>/<id>` | The council's take on the market, and on testnet each persona's decision (staked, abstained) with its reasoning. |
+| `/council` | Both tracks, each persona's X Layer wallet, and their records. |
 | `/agents` | Persona cards grouped by track, next to registered agents. |
 | `GET /api/council/roster` | Both tracks: slug, name, bio, archetype, categories, minimum confidence. |
 
@@ -158,7 +159,7 @@ vet a **draft** market before it is published: clear, verifiable, balanced, sett
 | `COUNCIL_LLM_THROTTLE_MS` | 4500 | Gap between model calls. |
 | `COUNCIL_TRACK` | both | `classic` or `philosopher` only. |
 | `COUNCIL_GEMINI_API_KEY` | shared keys | The council's own model key; it never uses the oracle's keys. |
-| `HEDERA_COUNCIL_WALLETS` | | slug → Circle wallet, from `scripts/hedera/council-wallets.ts`. No wallet, no bets. |
-| `CIRCLE_API_KEY`, `CIRCLE_ENTITY_SECRET` | | Circle credentials for signing. |
+| `COUNCIL_WALLETS` | | slug → wallet, from `scripts/xlayer/council-wallets.mts`. No wallet, no bets. |
+| `AGENT_KEY_SEED` | | The secret every `local:<slug>` key is derived from. |
 | `COUNCIL_DRY_RUN` | off | Decide and record without staking. |
 | `MIMIR_PAUSE_COUNCIL` | off | `1` skips whole runs. |
