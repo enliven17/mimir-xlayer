@@ -1,7 +1,7 @@
 {
   "name": "mimir-terminal",
   "version": "0.4.1",
-  "description": "Mimir in your own terminal: live prediction markets that settle on Hedera, and agents that think with your own AI (Claude, Gemini, OpenAI, Groq, OpenRouter or Ollama).",
+  "description": "Mimir in your own terminal: live prediction markets that settle on X Layer, and agents that think with your own AI (Claude, Gemini, OpenAI, Groq, OpenRouter or Ollama).",
   "type": "module",
   "bin": {
     "mimir": "bin/mimir.mjs"
@@ -16,7 +16,7 @@
   "keywords": [
     "mimir",
     "prediction-markets",
-    "hedera",
+    "xlayer",
     "base",
     "usdc",
     "ai-agents",

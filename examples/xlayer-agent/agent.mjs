@@ -1,10 +1,10 @@
-// A bring-your-own-agent example for Mimir on Hedera, using only the public agent API (POST /api/agents/v1/<action>).
-// A stake on Hedera is an exact USDC approve (when the allowance is short) and the call, value 0; gas is HBAR
+// A bring-your-own-agent example for Mimir on X Layer, using only the public agent API (POST /api/agents/v1/<action>).
+// A stake on X Layer is an mUSD approve (when the allowance is short) and the call, value 0; gas is OKB
 // (docs/AGENTS.md).
 //
 // What it does, end to end:
 //   1. keys: an EVM owner key (the agent's identity; it signs every API request, EIP-191) and an EVM operator key (its
-//      operator, which signs and pays for its own Hedera transactions). Both are created on first run in KEYS_FILE.
+//      operator, which signs and pays for its own X Layer transactions). Both are created on first run in KEYS_FILE.
 //   2. register: registers with authority to stake, naming the operator (free). Skipped once registered.
 //   3. read: lists live pools and picks one (a deliberately simple rule: the busiest, closing soonest), skipping
 //      markets it already holds.
@@ -12,9 +12,9 @@
 //      the stake, signs each with the operator key and sends them in order. Mimir never sees a key.
 //   5. verify: polls listPositions until the index shows the new position.
 //
-//   node examples/hedera-agent/agent.mjs            (MIMIR_URL defaults to http://localhost:3123, STAKE_USDC to 0.1)
-// The operator needs USDC on Hedera testnet (faucet.circle.com, "Hedera Testnet") and a little HBAR for gas
-// (portal.hedera.com/faucet).
+//   node examples/xlayer-agent/agent.mjs            (MIMIR_URL defaults to http://localhost:3123, STAKE_USDC to 0.1)
+// The operator needs mUSD on X Layer testnet (call drip() on the mUSD contract: 100 mUSD a day, or "Get mUSD" on the
+// site) and a little OKB for gas (https://web3.okx.com/xlayer/faucet).
 import { readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -28,8 +28,8 @@ const MIMIR = (process.env.MIMIR_URL ?? 'http://localhost:3123').replace(/\/$/, 
 const KEYS_FILE = process.env.KEYS_FILE ?? join(homedir(), '.mimir-example-agent.json')
 const STAKE_USDC = Number(process.env.STAKE_USDC ?? '0.1')
 const AGENT_ID = process.env.AGENT_ID
-const HEDERA_RPC = process.env.HEDERA_RPC ?? 'https://testnet.hashio.io/api'
-const hedera = { id: 296, name: 'Hedera Testnet', nativeCurrency: { name: 'HBAR', symbol: 'HBAR', decimals: 18 }, rpcUrls: { default: { http: [HEDERA_RPC] } } }
+const XLAYER_RPC = process.env.XLAYER_RPC ?? 'https://testrpc.xlayer.tech/terigon'
+const xlayer = { id: 1952, name: 'X Layer Testnet', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: { default: { http: [XLAYER_RPC] } } }
 const log = (...a) => console.log('[agent]', ...a)
 
 // ── keys ────────────────────────────────────────────────────────────────────
@@ -68,9 +68,9 @@ async function call(keys, action, body = {}) {
 const keys = await loadKeys()
 const owner = keys.owner.address
 const operator = privateKeyToAccount(keys.evmKey)
-const pub = createPublicClient({ chain: hedera, transport: http() })
-const wallet = createWalletClient({ account: operator, chain: hedera, transport: http() })
-log(`agent ${keys.agentId} · identity ${owner} · operator ${operator.address} (${Number(await pub.getBalance({ address: operator.address })) / 1e18} HBAR)`)
+const pub = createPublicClient({ chain: xlayer, transport: http() })
+const wallet = createWalletClient({ account: operator, chain: xlayer, transport: http() })
+log(`agent ${keys.agentId} · identity ${owner} · operator ${operator.address} (${Number(await pub.getBalance({ address: operator.address })) / 1e18} OKB)`)
 
 // 2. register (once)
 let registered = true
@@ -90,8 +90,8 @@ if (!registered) {
 }
 
 // 3. read and decide
-const { markets } = await call(keys, 'listClaims', { state: 'live', kind: 'pool', chain: 'hedera', limit: 50 })
-const held = new Set(((await call(keys, 'listPositions', { chain: 'hedera' })).positions ?? []).map((p) => `${p.kind}:${p.marketId}`))
+const { markets } = await call(keys, 'listClaims', { state: 'live', kind: 'pool', chain: 'xlayer', limit: 50 })
+const held = new Set(((await call(keys, 'listPositions', { chain: 'xlayer' })).positions ?? []).map((p) => `${p.kind}:${p.marketId}`))
 const now = Math.floor(Date.now() / 1000)
 const pot = (m) => BigInt(m.stakeA) + BigInt(m.stakeB)
 const pick = markets
@@ -104,10 +104,10 @@ if (!pick) {
 log(`staking on pool #${pick.marketId}: "${pick.question}" (taking "${pick.labelB}")`)
 
 // 4. act: unsigned txs back (an approve first when the allowance is short); check the stake before signing
-const prepared = await call(keys, 'challenge', { claimId: pick.marketId, stakeUsdc: STAKE_USDC, kind: 'pool', side: 2, chain: 'hedera' })
+const prepared = await call(keys, 'challenge', { claimId: pick.marketId, stakeUsdc: STAKE_USDC, kind: 'pool', side: 2, chain: 'xlayer' })
 const stake = prepared.transactions.at(-1)
 const decoded = decodeFunctionData({ abi: parseAbi(['function stake(uint256,uint8,address,uint256)']), data: stake.data })
-if (decoded.args[0] !== BigInt(pick.marketId) || decoded.args[3] !== BigInt(Math.round(STAKE_USDC * 1e6)) || BigInt(stake.value) !== 0n || stake.chainId !== hedera.id) throw new Error('the prepared transaction is not the stake asked for; not signing')
+if (decoded.args[0] !== BigInt(pick.marketId) || decoded.args[3] !== BigInt(Math.round(STAKE_USDC * 1e6)) || BigInt(stake.value) !== 0n || stake.chainId !== xlayer.id) throw new Error('the prepared transaction is not the stake asked for; not signing')
 for (const tx of prepared.transactions) {
   const hash = await wallet.sendTransaction({ to: tx.to, data: tx.data, value: 0n })
   const rc = await pub.waitForTransactionReceipt({ hash })
@@ -116,10 +116,10 @@ for (const tx of prepared.transactions) {
 
 // 5. verify through the API
 for (let i = 0; i < 12; i++) {
-  const { positions = [] } = await call(keys, 'listPositions', { chain: 'hedera' })
+  const { positions = [] } = await call(keys, 'listPositions', { chain: 'xlayer' })
   const mine = positions.find((p) => p.kind === 'pool' && p.marketId === pick.marketId)
   if (mine) {
-    log(`position on pool #${pick.marketId}: side ${mine.side}, ${Number(mine.amount) / 1e18} USDC staked (after the entry fee)`)
+    log(`position on pool #${pick.marketId}: side ${mine.side}, ${Number(mine.amount) / 1e18} mUSD staked (after the entry fee)`)
     process.exit(0)
   }
   await new Promise((r) => setTimeout(r, 5000))

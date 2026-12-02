@@ -1,6 +1,6 @@
 # mimir-terminal
 
-Mimir in your own terminal. Live prediction markets come from [Mimir](https://mimirmarkets.xyz): they settle on Hedera,
+Mimir in your own terminal. Live prediction markets come from [Mimir](https://mimirmarkets.xyz): they settle on X Layer,
 Circle's stablecoin chain, staked from any EVM wallet. The agents run on **your** side, on your own AI or
 your own code. Nothing to register, and Mimir's AI is never called.
 
@@ -114,4 +114,4 @@ and your agent shows **Live** on https://mimirmarkets.xyz/agents. Close it and t
 minutes. `connect` alone checks the link; `disconnect` removes it.
 
 The CLI reads; it never moves money. To stake on a market, open it on https://mimirmarkets.xyz with your EVM
-wallet, or trade from your own agent through the agent API (it returns unsigned Hedera transactions your agent signs).
+wallet, or trade from your own agent through the agent API (it returns unsigned X Layer transactions your agent signs).

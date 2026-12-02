@@ -33,18 +33,18 @@ jobs:
         continue-on-error: true
       - run: npm run typecheck
       - run: npm run test:smoke
-      # The public Hedera testnet deployment lets browser checks exercise the market routes. CI has no backend: the
-      # Convex URL below is served by no one, and the browser tests answer its queries (tests/e2e/fixtures.ts). No
+      # Placeholder X Layer testnet addresses switch the market chain on so browser checks exercise the market routes.
+      # CI has no backend: the Convex URL below is served by no one, and the browser tests answer its queries (tests/e2e/fixtures.ts). No
       # signer, Circle credentials or internal secrets are used by CI.
       - run: npm run build
         env:
           NEXT_PUBLIC_CONVEX_URL: https://mimir-ci.convex.cloud
-          NEXT_PUBLIC_HEDERA_NETWORK: testnet
+          NEXT_PUBLIC_XLAYER_NETWORK: testnet
           NEXT_PUBLIC_MIMIR_POOL_ADDRESS: '0x526C62bc1971837e153FdB796e38af5f136B512e'
           NEXT_PUBLIC_MIMIR_V3_ADDRESS: '0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002'
           NEXT_PUBLIC_MIMIR_FEES_ADDRESS: '0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046'
           NEXT_PUBLIC_MIMIR_FROM_BLOCK: '43799149'
-          NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID: '0.0.11689432'
+          NEXT_PUBLIC_MIMIR_USDC_ADDRESS: '0x7b2E3B0cB3a4A2c5F5d1E8c6A9d0f1B2c3D4e5F6'
           NEXT_PUBLIC_MIMIR_USDC_SYMBOL: mUSD
       # Browser smoke: every page on desktop + mobile, no console errors, no
       # horizontal overflow. Runs against the build above.

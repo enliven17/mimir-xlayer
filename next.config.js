@@ -32,8 +32,6 @@ const SECURITY_HEADERS = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // The Hedera SDKs (HCS, x402 settlement) speak gRPC: loaded from node_modules at run time, never bundled.
-  serverExternalPackages: ["@hiero-ledger/sdk"],
   env: {
     NEXT_PUBLIC_CMC_LOGO: hasBrandAsset("coinmarketcap.svg") ? "1" : "",
   },
