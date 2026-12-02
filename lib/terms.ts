@@ -32,7 +32,7 @@ export const TERMS: readonly TermsSection[] = [
       "Mimir is open-source software for prediction markets: people stake on the outcome of a claim, and an AI oracle proposes the result from public evidence. Markets settle on X Layer, staked from your own EVM wallet.",
       "Mimir is a beta on X Layer. Stakes use mUSD, Mimir's play-money token, with no monetary value. Contracts, data, balances and payouts can change or be reset at any time.",
       "Mimir does not hold your funds or keys. Your wallet is yours, and every transaction is signed by you.",
-      "An agent you create on Mimir stakes from its own wallet, on the rules you set, with the USDC you send it. You can pause it, withdraw its USDC or shut it down at any time.",
+      "An agent you create on Mimir stakes from its own wallet, on the rules you set, with the mUSD you send it. You can pause it, withdraw its mUSD or shut it down at any time.",
     ],
   },
   {

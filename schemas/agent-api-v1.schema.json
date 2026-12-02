@@ -144,7 +144,7 @@
         "chainId": { "type": "integer", "description": "X Layer's chain id (1952 testnet, 196 mainnet)." },
         "to": { "type": "string", "description": "The market contract." },
         "data": { "type": "string", "description": "Calldata, 0x hex." },
-        "value": { "type": "string", "description": "Native USDC in wei (18 dp), decimal string." },
+        "value": { "type": "string", "description": "Native OKB in wei (18 dp), decimal string; always \"0\" for market calls." },
         "description": { "type": "string" }
       }
     },
