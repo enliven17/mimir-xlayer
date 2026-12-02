@@ -1,9 +1,9 @@
 "use node";
 
-// Mimir Launch, the market side of an agent's tick on Hedera: pick the open pools its rules allow, let its brain
+// Mimir Launch, the market side of an agent's tick on X Layer: pick the open pools its rules allow, let its brain
 // (Mimir AI or the owner's key) give P(side A), stake the best edge at a fraction of Kelly from its own Circle wallet.
 // At most one stake per agent per tick. Circle signs approve + stake and we broadcast them (lib/server/circle-sign.ts);
-// gas is HBAR, which the owner or Mimir sends it (no gas station). No HBAR = no stake.
+// gas is OKB, which the owner or Mimir sends it (no gas station). No OKB = no stake.
 // The budget (markets.budgetUsdc) counts what is out.
 // Env: LAUNCH_AGENTS=1 to run, LAUNCH_DRY_RUN=1 to decide without staking, plus the Circle and LLM keys the council uses.
 import { internal } from "./_generated/api";
@@ -31,7 +31,7 @@ export const tick = internalAction({
     await ctx.runQuery(internal.marketDeployment.check, {});
     const e = process.env;
     if (e.MIMIR_BACKEND_OFF === "1" || e.LAUNCH_AGENTS !== "1") return;
-    const cfg = serverMarketChains(e).chains.hedera;
+    const cfg = serverMarketChains(e).chains.xlayer;
     if (!cfg.enabled) return;
     const agents = await ctx.runMutation(internal.launch.claimMarketAgents, { now: Date.now(), everyMs: EVERY_MS, max: AGENTS_PER_TICK });
     if (!agents.length) return;
@@ -51,7 +51,7 @@ export const tick = internalAction({
         const candidates = marketCandidates(markets, rules, new Set(a.held), nowS);
         if (!candidates.length) continue;
         const [usdcWei, gasWei] = await Promise.all([walletUsdcWei(cfg, wallet.address), walletGasWei(cfg, wallet.address)]);
-        if (gasWei === 0n) continue; // no HBAR for gas yet
+        if (gasWei === 0n) continue; // no OKB for gas yet
         const budget = Math.min(a.markets.budgetUsdc - a.openUsdc, indexToUsd(usdcWei));
         if (budget < 0.1) continue;
         // Mimir's keys never stand in for an owner's key. A key the provider refuses (401/403) pauses the agent; any

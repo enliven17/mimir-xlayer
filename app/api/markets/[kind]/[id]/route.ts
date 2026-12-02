@@ -1,6 +1,6 @@
 /**
- * GET /api/markets/[kind]/[id]?chain=hedera: one market (vs or pool) with its positions and the oracle's verdict, public
- * and read-only. `chain` defaults to hedera. Rate-limited per IP.
+ * GET /api/markets/[kind]/[id]?chain=xlayer: one market (vs or pool) with its positions and the oracle's verdict, public
+ * and read-only. `chain` defaults to xlayer. Rate-limited per IP.
  * The verdict carries the committed evidenceHash and the audit bundle it seals, so anyone (agents/sentinel) can re-verify
  * the Proof of Reasoning.
  */
@@ -16,8 +16,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   if (!(await allowRequest("markets", clientIp(req), 60, 60_000))) return tooManyRequests(60);
   const { kind, id } = await params;
   const marketId = Number(id);
-  const chain = new URL(req.url).searchParams.get("chain") ?? "hedera";
-  if (chain !== "hedera") return NextResponse.json({ success: false, error: "chain must be hedera" }, { status: 400 });
+  const chain = new URL(req.url).searchParams.get("chain") ?? "xlayer";
+  if (chain !== "xlayer") return NextResponse.json({ success: false, error: "chain must be xlayer" }, { status: 400 });
   if ((kind !== "vs" && kind !== "pool") || !Number.isInteger(marketId) || marketId < 0) {
     return NextResponse.json({ success: false, error: "use /api/markets/vs/<id> or /api/markets/pool/<id>" }, { status: 400 });
   }

@@ -1,7 +1,7 @@
 /**
  * POST /api/launch/:id/copy/withdraw { amount }: part (or all) of a copy wallet's free USDC back to the follower's own
  * wallet, signed by the follower: a USDC transfer Circle signs and we broadcast (lib/server/chain-circle.ts). Copied
- * stakes stay put and settle on their own; the HBAR stays for its copies' gas.
+ * stakes stay put and settle on their own; the OKB stays for its copies' gas.
  */
 import { z } from "zod";
 
@@ -33,7 +33,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   // The follower's EVM wallet is their account: withdrawals go straight to it.
   const to = normalizeOwner(g.owner);
   if (!to) return fail(409, "Withdrawals go to your EVM wallet: connect one.");
-  const cfg = MARKET_CHAINS.chains.hedera;
+  const cfg = MARKET_CHAINS.chains.xlayer;
   try {
     const wei = BigInt(Math.floor(parsed.data.amount * 1e6)) * 1_000_000_000_000n;
     const free = await walletUsdcWei(cfg, s.wallet.address);

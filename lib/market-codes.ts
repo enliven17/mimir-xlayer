@@ -51,7 +51,7 @@ export const BOND_FORFEITED = 4;
 
 /** Bond a participant posts to dispute a proposal. */
 export const DISPUTE_BOND_UNITS = 2_000_000n;
-/** Minimum stake, 0.1 (the Hedera contracts' MIN_STAKE, set at deploy). */
+/** Minimum stake, 0.1 (the X Layer contracts' MIN_STAKE, set at deploy). */
 export const MIN_STAKE_UNITS = 100_000n;
 /** No fee policy may take more than 10% of a winner's profit. */
 export const MAX_TOTAL_FEE_BPS = 1_000;

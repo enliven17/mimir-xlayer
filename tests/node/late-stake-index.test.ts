@@ -18,7 +18,7 @@ test("late-stake detection includes stakes beyond 2,000 mixed market events", as
 
 test("latest stake timestamps cover every stake event type and remain market-isolated", async () => {
   const mem = memoryBackend();
-  const row = { chain: "hedera", kind: "vs", marketId: 1 };
+  const row = { chain: "xlayer", kind: "vs", marketId: 1 };
   const names = ["ClaimCreated", "ClaimChallenged", "MarketCreated", "Staked"];
   for (const name of names) {
     await mem.db.insert("marketEvents", { ...row, name, at: 300, user: name });

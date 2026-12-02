@@ -1,6 +1,6 @@
 "use node";
 
-// The house market creator on Hedera, as a Convex cron step. Each tick:
+// The house market creator on X Layer, as a Convex cron step. Each tick:
 //   1. cancel its own VS claims that closed with no challenger (their stake comes back)
 //   2. count its joinable markets; at MAX_ACTIVE_CLAIMS, stop
 //   3. draft from the same rule-built sources (crypto, $ANSEM, sports, stocks, Polymarket when enabled), gate them on
@@ -9,7 +9,7 @@
 //      (Circle signs, we broadcast: lib/server/circle-sign.ts); its stake backs side A.
 //      A pool nobody joined is refunded by the oracle.
 // Budget: CREATOR_DAILY_BUDGET_USDC (convex/houseBudget.ts); CREATOR_DAILY_MARKETS counts the house's drafts a day.
-// Env: HEDERA_CREATOR_WALLET ({"id","address"}; it needs HBAR for gas and USDC), CIRCLE_API_KEY,
+// Env: CREATOR_WALLET ({"id","address"}; it needs OKB for gas and USDC), CIRCLE_API_KEY,
 //      CIRCLE_ENTITY_SECRET, the CREATOR_* knobs of the old worker, MIMIR_PAUSE_CREATE_MARKET=1, MARKET_CREATOR_DRY_RUN=1.
 
 import { internal } from "./_generated/api";
@@ -88,8 +88,8 @@ export const tick = internalAction({
     await ctx.runMutation(internal.admin.beat, { name: "creator" });
     const e = process.env;
     const registry = serverMarketChains(e);
-    const cfg = registry.chains.hedera;
-    const wallet = houseCreatorWallet("hedera", e);
+    const cfg = registry.chains.xlayer;
+    const wallet = houseCreatorWallet("xlayer", e);
     if (!cfg.enabled || !wallet) return;
     const own = await ctx.runQuery(internal.markets.marketsBy, { creator: wallet.address, chain: cfg.id });
     const dryRun = e.MARKET_CREATOR_DRY_RUN === "1";
@@ -126,7 +126,7 @@ export const tick = internalAction({
     const stakeUsdc = envNum("CREATOR_STAKE_USDC", 0.1);
     const dayStart = Math.floor(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) / 1000);
     const seed = usdToIndex(stakeUsdc);
-    // How many markets it can still open today (daily count, USDC and HBAR in the wallet); the budget is checked per open.
+    // How many markets it can still open today (daily count, USDC and OKB in the wallet); the budget is checked per open.
     const draftsToday = own.filter((m) => m.createdAt >= dayStart).length;
     let room = Math.min(Math.max(0, envNum("CREATOR_DAILY_MARKETS", 2) - draftsToday), drafts.length);
     if (room > 0) {

@@ -1,6 +1,6 @@
 "use client";
 
-/** Small pieces shared by the Hedera feed, market page and create form. */
+/** Small pieces shared by the X Layer feed, market page and create form. */
 import type { Doc } from "@/convex/_generated/dataModel";
 import { LOCK_SECONDS, weiToUsd } from "@/lib/market/markets";
 

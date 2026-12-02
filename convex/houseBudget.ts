@@ -28,10 +28,10 @@ async function spentWei(ctx: QueryCtx, day: string): Promise<bigint> {
   const ledger = (await ctx.db.query("houseSpend").withIndex("by_day", (q) => q.eq("day", day)).take(2000)).reduce((s, r) => s + BigInt(r.wei), 0n);
   const dayStart = Math.floor(Date.parse(`${day}T00:00:00Z`) / 1000);
   let indexed = 0n;
-  const house = houseCreatorWallet("hedera")?.address;
+  const house = houseCreatorWallet("xlayer")?.address;
   const held = house ? await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", house)).order("desc").take(300) : [];
   for (const p of held) {
-    const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", "hedera").eq("kind", p.kind).eq("marketId", p.marketId)).unique();
+    const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", "xlayer").eq("kind", p.kind).eq("marketId", p.marketId)).unique();
     if (m && m.creator === house && m.createdAt >= dayStart && m.status !== "cancelled") indexed += BigInt(p.amount);
   }
   return ledger > indexed ? ledger : indexed;

@@ -4,7 +4,7 @@
 // TELEGRAM_ADMIN_IDS chat; the admin must have sent /start to the bot once). Each problem is sent once per its quiet period.
 // Watches: a live proposal that is not our oracle's verdict (a stolen oracle key), a participant's dispute (the Safe must
 // rule), a paused contract or a changed/queued role, the oracle and creator running low on USDC, a stopped job, a market
-// the oracle keeps failing on. Rules: lib/market/watch.ts. On Hedera the oracle and the house creator pay gas in HBAR, so
+// the oracle keeps failing on. Rules: lib/market/watch.ts. On X Layer the oracle and the house creator pay gas in OKB, so
 // that is what "low" checks.
 import { formatEther, parseAbi, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -31,8 +31,8 @@ const MARKET = parseAbi([
 ]);
 const FEES = parseAbi(["function owner() view returns (address)", "function pendingOwner() view returns (address)", "function pendingSigner() view returns (address)"]);
 // How long a job may be silent before it counts as stopped (its cron interval plus slack).
-const STALE_MS: Record<string, number> = { "hedera-sync": 10 * 60_000, "oracle": 20 * 60_000, "creator": 5 * HOUR };
-/** Low-balance floors for HBAR, the gas token. */
+const STALE_MS: Record<string, number> = { "xlayer-sync": 10 * 60_000, "oracle": 20 * 60_000, "creator": 5 * HOUR };
+/** Low-balance floors for OKB, the gas token. */
 const LOW_GAS = { oracle: 5, creator: 2 } as const;
 
 async function sendTelegram(text: string): Promise<boolean> {
@@ -139,7 +139,7 @@ export const tick = internalAction({
           if (h && Date.now() - h.at > stale) problems.push({ key: `stale:${name}`, ttlMs: 2 * HOUR, text: `⚠️ Job ${name} last ran ${Math.round((Date.now() - h.at) / 60_000)} min ago.` });
         }
 
-        // 6. Gas money: HBAR.
+        // 6. Gas money: OKB.
         for (const [who, address, min] of [["Oracle", oracle, LOW_GAS.oracle], ["Market creator", houseCreatorWallet(chainId, e)?.address, LOW_GAS.creator]] as const) {
           if (!address) continue;
           const bal = Number(formatEther(await client.getBalance({ address: address as Address })));

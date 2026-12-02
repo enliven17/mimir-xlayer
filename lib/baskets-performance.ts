@@ -5,8 +5,8 @@ import "server-only";
  *
  * A basket member is named by id (a council persona slug or a registered agent
  * id); the chain only knows wallets. This resolves ids to the wallets that
- * actually stake (a persona's Hedera wallet, an agent's Hedera operator), reads the
- * markets those wallets staked on from the Hedera index, and hands the pure
+ * actually stake (a persona's X Layer wallet, an agent's X Layer operator), reads the
+ * markets those wallets staked on from the X Layer index, and hands the pure
  * functions in lib/baskets.ts realized outcomes. Nothing here invents a
  * return: an agent that never settled anything contributes nothing.
  */
@@ -15,10 +15,10 @@ import { marketChain } from "@/lib/chains/registry";
 import { normalizeOwner } from "@/lib/owner";
 import { arcClaimsChallengedBy, resolveArcAgentWallets } from "@/lib/server/market-baskets";
 
-/** Baskets read Hedera once its contracts are configured. */
+/** Baskets read X Layer once its contracts are configured. */
 export const onArc = () => Boolean(marketChain().contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);
 
-/** The address a follower stakes from: on Hedera the follower's wallet itself (lowercased, as the index has it). */
+/** The address a follower stakes from: on X Layer the follower's wallet itself (lowercased, as the index has it). */
 export async function stakingAddressOf(follower: string | null): Promise<string | null> {
   if (!follower || !onArc()) return follower;
   return normalizeOwner(follower)?.toLowerCase() ?? null;
@@ -36,7 +36,7 @@ import {
 
 /**
  * Map member ids to staking wallets. Personas resolve from the roster (their
- * Hedera wallets), registered agents from the registry's operator wallet.
+ * X Layer wallets), registered agents from the registry's operator wallet.
  * An id that resolves to neither is dropped rather than guessed at.
  */
 export async function resolveAgentWallets(agentIds: string[]): Promise<Map<string, string>> {

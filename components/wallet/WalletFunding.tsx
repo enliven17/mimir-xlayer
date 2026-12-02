@@ -14,8 +14,8 @@ export default function WalletFunding({ chain, address }: { chain: MarketChain; 
       }}>{copied ? "Address copied" : `Copy address: ${address}`}</button> : null}
       {chain.network === "testnet" ? (
         <span className="grid gap-1">
-          {isCircleUsdc(chain) ? <a href="https://faucet.circle.com" target="_blank" rel="noreferrer" className="text-coral hover:underline">Get test USDC from Circle’s faucet (select Hedera)</a> : null}
-          <a href="https://portal.hedera.com/faucet" target="_blank" rel="noreferrer" className="text-coral hover:underline">Get test HBAR from the Hedera faucet</a>
+          {isCircleUsdc(chain) ? <a href="https://faucet.circle.com" target="_blank" rel="noreferrer" className="text-coral hover:underline">Get test USDC from Circle’s faucet (select X Layer)</a> : null}
+          <a href="https://portal.xlayer.com/faucet" target="_blank" rel="noreferrer" className="text-coral hover:underline">Get test OKB from the X Layer faucet</a>
         </span>
       ) : null}
     </div>

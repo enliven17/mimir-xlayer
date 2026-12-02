@@ -1,6 +1,6 @@
 "use client";
 
-/** /arena/create: open a market on Hedera (MarketCreateForm), once its contracts and Convex are configured. */
+/** /arena/create: open a market on X Layer (MarketCreateForm), once its contracts and Convex are configured. */
 import MarketCreateForm from "@/components/market/arena/MarketCreateForm";
 import { arenaEnabled } from "@/components/market/arena/enabled";
 

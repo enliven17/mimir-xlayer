@@ -1,9 +1,9 @@
 /**
- * Sending one market action from a wallet the user holds (lib/market/session.ts eoaSession) on Hedera:
+ * Sending one market action from a wallet the user holds (lib/market/session.ts eoaSession) on X Layer:
  *
  *   the allowance already covers the pull → the call alone;
- *   else approve(exact) + the call (USDC on Hedera has no EIP-2612 permit).
- *   Gas is HBAR: with none, it stops before the wallet opens, with a plain message.
+ *   else approve(exact) + the call (USDC on X Layer has no EIP-2612 permit).
+ *   Gas is OKB: with none, it stops before the wallet opens, with a plain message.
  *
  * Pure: the wallet and the chain reads come in as functions (tests/node/chain-calls.test.ts).
  */
@@ -16,7 +16,7 @@ import type { MarketChain } from "./registry";
 export interface MarketSendDeps {
   /** USDC allowance owner → spender, index units. */
   allowance(owner: Address, spender: Address): Promise<bigint>;
-  /** The gas token balance (HBAR), wei; null when unknown (no check then). */
+  /** The gas token balance (OKB), wei; null when unknown (no check then). */
   gasBalance?(owner: Address): Promise<bigint | null>;
 }
 

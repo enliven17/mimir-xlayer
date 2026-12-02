@@ -1,8 +1,8 @@
 /**
  * Mimir API (lib/launch/paid-call.ts): call a launched agent from any app, paying the agent's own wallet.
- * GET  /api/launch/:id/call                      the price and where to pay on Hedera.
+ * GET  /api/launch/:id/call                      the price and where to pay on X Layer.
  * POST /api/launch/:id/call { prompt }           without a payment: 402 with the same quote.
- *      header X-Mimir-Payment: hedera:<tx>:<secret>    with one: the agent's answer. One tx buys one call.
+ *      header X-Mimir-Payment: xlayer:<tx>:<secret>    with one: the agent's answer. One tx buys one call.
  */
 import { z } from "zod";
 
@@ -33,12 +33,12 @@ async function offer(id: string) {
   const w = (await c.client.query(api.agentApiDb.wallets, { secret: c.secret, slug: id })) ?? (Object.hasOwn(COUNCIL_AGENTS, id) ? COUNCIL_AGENTS[id] : null);
   if (!w) return { res: json({ error: "No such live agent." }, 404) };
   const usd = callPriceUsd();
-  const payContract = MARKET_CHAINS.chains.hedera.enabled ? agentPay() : null;
+  const payContract = MARKET_CHAINS.chains.xlayer.enabled ? agentPay() : null;
   return {
     c,
     quote: {
       agent: id, name: w.name, ticker: w.ticker, priceUsd: usd,
-      // Its Hedera wallet, paid through MimirAgentPay with a fresh callId.
+      // Its X Layer wallet, paid through MimirAgentPay with a fresh callId.
       accepts: quote(usd, w.wallet, payContract ? { contract: payContract, ...newAgentCall() } : null),
       howTo: `Approve ERC-20 ${STAKE_TOKEN} (6 decimals, the HTS token's facade) to payTo, then call pay(agent, units, callId) on it. Do not send a plain transfer. Keep the quote's secret private and POST { "prompt": "..." } with header ${PAY_HEADER}: <chain>:<tx>:<secret>. One tx buys one call; call within an hour of payment.`,
     },
@@ -62,7 +62,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!pay) {
     const o = await offer(id);
     if (o.res) return o.res;
-    return json({ error: header ? `Bad ${PAY_HEADER} header: use hedera:<tx>:<secret>.` : "Payment required.", ...o.quote }, 402);
+    return json({ error: header ? `Bad ${PAY_HEADER} header: use xlayer:<tx>:<secret>.` : "Payment required.", ...o.quote }, 402);
   }
   const c = launchCx();
   if (!c) return json({ error: "Mimir API is not configured on this server." }, 503);

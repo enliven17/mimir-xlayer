@@ -44,7 +44,7 @@ export const bind = internalMutation({
  * Testnet only: forget a superseded testnet binding after the contracts were redeployed on the same testnet (on a fresh
  * Convex deployment, or with the old index cleared), then bind again. A mainnet binding is permanent: this refuses whenever either the
  * stored binding or the configured chain is mainnet.
- *   npx convex run marketDeployment:unbindTestnet '{"chain":"hedera","confirm":"unbind-testnet"}'
+ *   npx convex run marketDeployment:unbindTestnet '{"chain":"xlayer","confirm":"unbind-testnet"}'
  */
 export const unbindTestnet = internalMutation({
   args: { chain: vChain, confirm: v.literal("unbind-testnet") },

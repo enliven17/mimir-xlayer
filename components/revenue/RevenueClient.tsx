@@ -2,7 +2,7 @@
 
 /**
  * /revenue body: x402 payments to and from Mimir's agents, live from the HCS ledger topic (app/api/x402/revenue).
- * Every row links the Hedera transaction that moved the money and its message on the topic, so nothing here rests on
+ * Every row links the X Layer transaction that moved the money and its message on the topic, so nothing here rests on
  * Mimir's own records.
  */
 import { useEffect, useState } from "react";
@@ -121,7 +121,7 @@ export default function RevenueClient() {
           <a href={`https://hashscan.io/${data.network}/topic/${data.topic}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
             {data.topic} <ExternalMark />
           </a>{" "}
-          on a Hedera mirror node. Payments settle through the Blocky402 facilitator.
+          on a X Layer mirror node. Payments settle through the Blocky402 facilitator.
         </p>
       </section>
     </div>

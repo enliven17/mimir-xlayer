@@ -15,7 +15,7 @@ export const MAX_QUESTION_BYTES = 200;
 export const MAX_POSITION_BYTES = 100;
 export const MAX_URL_BYTES = 200;
 export const MAX_CHALLENGERS = 16;
-/** The contracts' own stake minimum on Hedera (a deploy parameter), in USDC; 2 when not configured. */
+/** The contracts' own stake minimum on X Layer (a deploy parameter), in USDC; 2 when not configured. */
 const primary = MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain];
 export const MIN_STAKE_USDC = primary.contracts.mimirV3 ? Number(primary.contracts.minStakeWei) / 1e18 : 2;
 /** A claim must run at least this long, so it cannot be settled before anyone sees it. */

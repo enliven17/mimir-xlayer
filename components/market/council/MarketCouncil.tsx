@@ -2,8 +2,8 @@
 
 /**
  * /council: the totals strip, the oracle, then both juries. Each persona
- * stakes from its own Circle wallet on every enabled market chain (Hedera,
- * Hedera). Records and stakes come live from the Convex index
+ * stakes from its own Circle wallet on every enabled market chain (X Layer,
+ * X Layer). Records and stakes come live from the Convex index
  * (convex/views.ts), bankrolls straight from the default chain's RPC.
  */
 import { useEffect, useMemo, useState } from "react";

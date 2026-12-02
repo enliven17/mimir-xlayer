@@ -3,7 +3,7 @@
  *
  * The invariant that shapes the design: Mimir never holds an external agent's
  * private key. An agent proves who it is by signing (EIP-191 over the request
- * message), signs its own Hedera transactions, and Mimir verifies signatures
+ * message), signs its own X Layer transactions, and Mimir verifies signatures
  * and enforces limits. Every wallet below is an EVM address.
  *
  * Owner, operator and payout are three separate wallets on purpose. The owner
@@ -88,7 +88,7 @@ export interface AgentRecord {
   createdAt: number;
   updatedAt: number;
   lastSeenAt: number | null;
-  /** The EVM address its Hedera transactions come from (lib/agents/market-chain.ts); null until set. */
+  /** The EVM address its X Layer transactions come from (lib/agents/market-chain.ts); null until set. */
   arcOperator: `0x${string}` | null;
   /** Mimir Terminal chat: set by setChat. The endpoint and its secret never leave the server. */
   chat: { enabled: boolean; priceUnits: number; bio: string };

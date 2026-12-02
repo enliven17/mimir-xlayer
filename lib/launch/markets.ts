@@ -17,8 +17,8 @@ import type { JsonRouter } from "./router";
 import { sanitize } from "./router";
 
 export interface MarketView {
-  /** The market's chain ("hedera"; absent reads as hedera). The key is chain:kind:id. */
-  chain?: "hedera";
+  /** The market's chain ("xlayer"; absent reads as xlayer). The key is chain:kind:id. */
+  chain?: "xlayer";
   kind: "vs" | "pool";
   marketId: number;
   question: string;
@@ -53,7 +53,7 @@ export interface MarketRules {
 export const DEFAULT_MARKET_RULES: MarketRules = { categories: [], minMinutesToClose: 30, maxHoursToClose: 72, minEdge: 0.08, kellyFraction: 0.25, maxStakeUsdc: 5 };
 
 /** The key `held` uses: "chain:kind:id". */
-export const marketKey = (m: Pick<MarketView, "chain" | "kind" | "marketId">) => `${m.chain ?? "hedera"}:${m.kind}:${m.marketId}`;
+export const marketKey = (m: Pick<MarketView, "chain" | "kind" | "marketId">) => `${m.chain ?? "xlayer"}:${m.kind}:${m.marketId}`;
 
 /** Default floor (the live pool's MIN_STAKE is passed in) and the launch cap per account per market (setCaps). */
 export const MIN_STAKE_USDC = 0.1;

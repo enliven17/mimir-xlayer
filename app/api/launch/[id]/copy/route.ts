@@ -3,8 +3,8 @@
  * GET  /api/launch/:id/copy?follower=<0x...>  the follower's subscription: on or off, the copy wallet to fund and its
  *                                             balance (public chain data; no wallet ids).
  * POST /api/launch/:id/copy                    signed by the follower: { wallet?: {on, maxPerStakeUsdc}, active }.
- *                                             Makes the Hedera copy wallet the first time copying is turned on; it
- *                                             needs USDC and a little HBAR for gas.
+ *                                             Makes the X Layer copy wallet the first time copying is turned on; it
+ *                                             needs USDC and a little OKB for gas.
  */
 import { z } from "zod";
 
@@ -45,9 +45,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const can = await copyable(c, id);
   if (can === null) return fail(404, "No such agent.");
   const s = await c.client.query(api.launchCopy.forFollower, { secret: c.secret, agent: copyKeyFor(id), follower });
-  const cfg = MARKET_CHAINS.chains.hedera;
+  const cfg = MARKET_CHAINS.chains.xlayer;
   const w = s?.wallet ?? null;
-  const [balanceUsdc, balanceHbar] = w
+  const [balanceUsdc, balanceOkb] = w
     ? await Promise.all([
         usdcBalanceWei(cfg, w.address as `0x${string}`).then(indexToUsd).catch(() => null),
         gasBalanceWei(cfg, w.address as `0x${string}`).then((x) => Number(x) / 1e18).catch(() => null),
@@ -59,7 +59,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       sub: s && {
         active: s.active,
         pausedReason: s.pausedReason,
-        wallet: w && { address: w.address, on: w.on, maxPerStakeUsdc: w.maxPerStakeUsdc, balanceUsdc, balanceHbar },
+        wallet: w && { address: w.address, on: w.on, maxPerStakeUsdc: w.maxPerStakeUsdc, balanceUsdc, balanceOkb },
       },
     },
     { headers: { "cache-control": "no-store" } },
@@ -85,7 +85,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     let w = cur?.wallet ?? undefined;
     if (wallet) {
       if (!w && wallet.on) {
-        const [made] = await createWallets([`${id}-${g.owner.slice(0, 8)}`], circleBlockchain(MARKET_CHAINS.chains.hedera.network), "mimir-copy");
+        const [made] = await createWallets([`${id}-${g.owner.slice(0, 8)}`], circleBlockchain(MARKET_CHAINS.chains.xlayer.network), "mimir-copy");
         w = { walletId: made.id, address: made.address, maxPerStakeUsdc: 0, on: false };
       }
       if (w) w = { ...w, on: wallet.on, maxPerStakeUsdc: wallet.maxPerStakeUsdc };

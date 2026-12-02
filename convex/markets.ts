@@ -8,20 +8,20 @@ import { orderDecisions, retryDelayMs } from "../lib/oracle-queue";
 import { houseCreatorWallet } from "../lib/chains/house";
 import { serverMarketChains } from "../lib/chains/registry";
 
-// The market index on Hedera (convex/indexer.ts writes it). Every market is keyed (chain, kind, marketId); public
-// queries take `chain` optionally and default to "hedera".
+// The market index on X Layer (convex/indexer.ts writes it). Every market is keyed (chain, kind, marketId); public
+// queries take `chain` optionally and default to "xlayer".
 const kind = v.union(v.literal("vs"), v.literal("pool"));
-type Chain = "hedera";
+type Chain = "xlayer";
 const chainArg = v.optional(vChain);
-/** Every row is Hedera's. */
-const chainOf = (r: { chain?: Chain }): Chain => r.chain ?? "hedera";
+/** Every row is X Layer's. */
+const chainOf = (r: { chain?: Chain }): Chain => r.chain ?? "xlayer";
 
 export const cursor = internalQuery({
   args: { name: v.optional(v.string()) },
   handler: async (ctx, { name }) =>
     {
     await assertMarketDeployment(ctx);
-    return (await ctx.db.query("indexerCursor").withIndex("by_name", (q) => q.eq("name", name ?? "hedera")).unique())?.block ?? null;
+    return (await ctx.db.query("indexerCursor").withIndex("by_name", (q) => q.eq("name", name ?? "xlayer")).unique())?.block ?? null;
   },
 });
 
@@ -101,7 +101,7 @@ export const markets = query({
 
 export const market = query({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "hedera", kind, marketId }) => {
+  handler: async (ctx, { chain: c = "xlayer", kind, marketId }) => {
     await assertMarketDeployment(ctx);
     const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", c).eq("kind", kind).eq("marketId", marketId)).unique();
     if (!m) return null;
@@ -142,7 +142,7 @@ export const positionsOf = query({
 const POKE_GAP_MS = 5_000;
 export const poke = mutation({
   args: { chain: chainArg },
-  handler: async (ctx, { chain: c = "hedera" }) => {
+  handler: async (ctx, { chain: c = "xlayer" }) => {
     await assertMarketDeployment(ctx);
     const now = Date.now();
     const name = `${c}-poke`;
@@ -278,7 +278,7 @@ export const saveVerdict = internalMutation({
 /** The oracle's audit bundle for a market: what anyone can hash to check the on-chain evidenceHash. */
 export const verdict = query({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "hedera", kind, marketId }) =>
+  handler: async (ctx, { chain: c = "xlayer", kind, marketId }) =>
     {
     await assertMarketDeployment(ctx);
     return (await ctx.db.query("verdicts").withIndex("by_market", (q) => q.eq("chain", c).eq("kind", kind).eq("marketId", marketId)).order("desc").first()) ?? null;
@@ -287,7 +287,7 @@ export const verdict = query({
 
 export const marketWithPositions = internalQuery({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "hedera", kind, marketId }) => {
+  handler: async (ctx, { chain: c = "xlayer", kind, marketId }) => {
     await assertMarketDeployment(ctx);
     const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", c).eq("kind", kind).eq("marketId", marketId)).unique();
     if (!m) return null;
@@ -302,7 +302,7 @@ export const marketWithPositions = internalQuery({
 const STAKE_EVENTS = ["ClaimCreated", "ClaimChallenged", "MarketCreated", "Staked"] as const;
 export const stakeTimes = internalQuery({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "hedera", kind, marketId }) =>
+  handler: async (ctx, { chain: c = "xlayer", kind, marketId }) =>
     {
     await assertMarketDeployment(ctx);
     const latest = await Promise.all(STAKE_EVENTS.map(async name => {

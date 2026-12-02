@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * /stats body. Every number is read live from the Hedera index in the backend (convex/views.ts `stats`): markets,
- * stakes and the oracle's verdicts on Hedera.
+ * /stats body. Every number is read live from the X Layer index in the backend (convex/views.ts `stats`): markets,
+ * stakes and the oracle's verdicts on X Layer.
  */
 import { useState } from "react";
 import { marketPath } from "@/lib/chains/links";
@@ -18,7 +18,7 @@ import { isPendingVerdict } from "@/lib/claim-status";
 
 interface ClaimRow {
   id: number;
-  chain?: "hedera";
+  chain?: "xlayer";
   kind: "vs" | "pool";
   question: string;
   category: string;

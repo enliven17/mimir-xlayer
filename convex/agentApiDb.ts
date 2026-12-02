@@ -54,7 +54,7 @@ export const release = internalMutation({
 });
 
 export const done = internalMutation({
-  args: { key: v.string(), logTo: v.optional(v.id("launchAgents")), text: v.string(), chain: v.literal("hedera"), tx: v.string() },
+  args: { key: v.string(), logTo: v.optional(v.id("launchAgents")), text: v.string(), chain: v.literal("xlayer"), tx: v.string() },
   handler: async (ctx, { key, logTo, text, chain, tx }) => {
     await assertMarketDeployment(ctx);
     const p = await ctx.db.query("agentApiPayments").withIndex("by_key", (q) => q.eq("key", key)).first();

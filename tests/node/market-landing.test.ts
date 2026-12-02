@@ -12,6 +12,6 @@ test("markets become the landing feed: 6-dp units, live pool only, readable labe
   assert.equal(feed.openPool, "3000000");
   assert.equal(feed.claims[0].creatorStake, "2000000");
   assert.equal(feed.claims[0].label, "Pool #1");
-  assert.equal(feed.claims[1].href, "/arena/hedera/vs/3");
+  assert.equal(feed.claims[1].href, "/arena/xlayer/vs/3");
   assert.notEqual(feed.claims[0].id, feed.claims[1].id);
 });

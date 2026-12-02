@@ -9,7 +9,7 @@ import { getFunctionName } from "convex/server";
 import { callIdFor, PAID_TOPIC } from "../../lib/launch/paid-call";
 
 /** Real public route, backend payment checks and claim/retry ledger; only remote/config boundaries are fixtures. */
-test("paid API routes enforce private redemption on Hedera", async t => {
+test("paid API routes enforce private redemption on X Layer", async t => {
   const root = resolve(import.meta.dirname, "../..");
   const temp = await mkdtemp(join(tmpdir(), "mimir-paid-api-"));
   const pay = "0x3333333333333333333333333333333333333333";
@@ -18,7 +18,7 @@ test("paid API routes enforce private redemption on Hedera", async t => {
   const tx = `0x${"ab".repeat(32)}`;
   const log = (over = {}) => ({ address: pay, topics: [PAID_TOPIC, callIdFor(secret), `0x${"0".repeat(24)}${agent.slice(2)}`, `0x${"0".repeat(24)}${agent.slice(2)}`], data: `0x${50000n.toString(16)}`, ...over });
   const f: any = {
-    chains: { hedera: { enabled: true, network: "testnet", label: "Hedera" } },
+    chains: { xlayer: { enabled: true, network: "testnet", label: "X Layer" } },
     agent: { name: "Fixture", ticker: "FIX", thesis: "fixture", uid: "", id: null, wallet: agent, brain: { kind: "mimir" }, recent: [] },
     logs: [log()], failedAnswer: false, receipts: 0,
   };
@@ -58,7 +58,7 @@ test("paid API routes enforce private redemption on Hedera", async t => {
     f.backend = m.call._handler;
     delete process.env.AGENT_PAY_ADDRESS;
     const params = { params: Promise.resolve({ id: "fixture" }) };
-    const backend = (over = {}) => f.backend(f.ctx, { secret: "internal", slug: "fixture", prompt: "hello", chain: "hedera", tx, callSecret: secret, ...over });
+    const backend = (over = {}) => f.backend(f.ctx, { secret: "internal", slug: "fixture", prompt: "hello", chain: "xlayer", tx, callSecret: secret, ...over });
 
     await t.test("without a payment contract nothing is offered or redeemed", async () => {
       const q = await (await m.GET(new Request("https://example.invalid"), params)).json();
@@ -69,16 +69,16 @@ test("paid API routes enforce private redemption on Hedera", async t => {
     await t.test("a configured contract's quote includes a fresh private commitment; a disabled chain is refused", async () => {
       process.env.AGENT_PAY_ADDRESS = pay;
       const q = await (await m.GET(new Request("https://example.invalid"), params)).json();
-      assert.deepEqual(q.accepts.map((o: any) => o.chain), ["hedera"]);
+      assert.deepEqual(q.accepts.map((o: any) => o.chain), ["xlayer"]);
       for (const o of q.accepts) { assert.equal(o.payTo, pay);assert.equal(o.agent, agent);assert.equal(callIdFor(o.secret), o.callId); }
       const again = await (await m.GET(new Request("https://example.invalid"), params)).json();
       assert.notEqual(q.accepts[0].secret, again.accepts[0].secret);
-      f.chains.hedera.enabled = false;
+      f.chains.xlayer.enabled = false;
       assert.equal((await backend()).status, 503);
-      f.chains.hedera.enabled = true;
+      f.chains.xlayer.enabled = true;
     });
     await t.test("public hash-only calls and backend missing-secret calls never reach redemption", async () => {
-      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `hedera:${tx}` } }), params);
+      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `xlayer:${tx}` } }), params);
       assert.equal(r.status, 402);
       assert.equal((await backend({ callSecret: undefined })).status, 400);
       assert.equal(f.receipts, 0);
@@ -90,7 +90,7 @@ test("paid API routes enforce private redemption on Hedera", async t => {
       assert.deepEqual(await ledger.db.query("agentApiPayments").collect(), []);
     });
     await t.test("a successful redemption is one-use even with uppercase hash encoding", async () => {
-      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `hedera:${tx}:${secret}` } }), params);
+      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `xlayer:${tx}:${secret}` } }), params);
       assert.equal(r.status, 200);
       assert.equal((await r.json()).answer, "fixture answer");
       assert.equal((await backend({ tx: `0x${tx.slice(2).toUpperCase()}` })).status, 409);

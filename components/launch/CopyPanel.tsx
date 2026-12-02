@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Copy an agent's market stakes from its page: set a cap per stake, fund the copy wallet on Hedera (USDC, and a
- * little HBAR for gas), stop, withdraw. Every change is signed by the wallet.
+ * Copy an agent's market stakes from its page: set a cap per stake, fund the copy wallet on X Layer (USDC, and a
+ * little OKB for gas), stop, withdraw. Every change is signed by the wallet.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useMimirWallet } from "@/hooks/useMimirWallet";
@@ -17,7 +17,7 @@ type Status = {
   sub: null | {
     active: boolean;
     pausedReason: string | null;
-    wallet: null | { address: string; on: boolean; maxPerStakeUsdc: number; balanceUsdc: number | null; balanceHbar: number | null };
+    wallet: null | { address: string; on: boolean; maxPerStakeUsdc: number; balanceUsdc: number | null; balanceOkb: number | null };
   };
 };
 
@@ -118,13 +118,13 @@ export default function CopyPanel({ slug, ticker }: { slug: string; ticker: stri
   );
 }
 
-/** The copy wallet: its balance (and HBAR for gas), its address, and a withdrawal back to you. */
+/** The copy wallet: its balance (and OKB for gas), its address, and a withdrawal back to you. */
 function CopyWallet({
   wallet,
   busy,
   onWithdraw,
 }: {
-  wallet: { address: string; balanceUsdc: number | null; balanceHbar: number | null };
+  wallet: { address: string; balanceUsdc: number | null; balanceOkb: number | null };
   busy: boolean;
   onWithdraw: (n: number) => Promise<void>;
 }) {
@@ -137,12 +137,12 @@ function CopyWallet({
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[13px] text-cream">On {cfg.label}</span>
           <span className="font-mono text-[13px] tabular-nums text-cream">
-            {wallet.balanceUsdc?.toFixed(2) ?? "?"} {STAKE_TOKEN} · {wallet.balanceHbar?.toFixed(4) ?? "?"} HBAR
+            {wallet.balanceUsdc?.toFixed(2) ?? "?"} {STAKE_TOKEN} · {wallet.balanceOkb?.toFixed(4) ?? "?"} OKB
           </span>
         </div>
         <p className="m-0 break-all font-mono text-[12px] leading-relaxed text-muted">{wallet.address}</p>
         <div className="flex items-center justify-between gap-2 text-[12px]">
-          <span className="text-dim">{`Send ${STAKE_TOKEN} and a little HBAR (gas) on ${cfg.label}`}</span>
+          <span className="text-dim">{`Send ${STAKE_TOKEN} and a little OKB (gas) on ${cfg.label}`}</span>
           <span className="flex items-center gap-3">
             <button type="button" className="text-cream hover:text-coral" onClick={() => void navigator.clipboard?.writeText(wallet.address)}>
               Copy

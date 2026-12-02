@@ -1,8 +1,8 @@
 /**
- * Transactions from Circle wallets on Hedera, where Circle only signs (its generic EVM / EVM-TESTNET chain). Circle
- * has no contractExecution or transfer there, so each call is: build the tx here (nonce, gas, fee from the Hedera
+ * Transactions from Circle wallets on X Layer, where Circle only signs (its generic EVM / EVM-TESTNET chain). Circle
+ * has no contractExecution or transfer there, so each call is: build the tx here (nonce, gas, fee from the X Layer
  * relay) → Circle signs it (POST /developer/sign/transaction, lib/server/circle-w3s.ts) → we broadcast it
- * (eth_sendRawTransaction) and wait for the receipt. The key stays with Circle. Gas is HBAR from the same wallet.
+ * (eth_sendRawTransaction) and wait for the receipt. The key stays with Circle. Gas is OKB from the same wallet.
  *
  * Calls are sequential per wallet (approve is mined before the stake is built), so the "pending" nonce is enough; two
  * callers signing for the same wallet at once would collide on the nonce and one would fail.

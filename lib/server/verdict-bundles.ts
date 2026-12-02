@@ -8,7 +8,7 @@
 import { isDbEnabled, query } from "./db";
 import { sealBundle, type VerdictBundle } from "../verdict-bundle";
 
-const IS_MAINNET = (process.env.NEXT_PUBLIC_HEDERA_NETWORK ?? process.env.HEDERA_NETWORK) === "mainnet";
+const IS_MAINNET = (process.env.NEXT_PUBLIC_XLAYER_NETWORK ?? process.env.XLAYER_NETWORK) === "mainnet";
 
 /**
  * Stores the bundle; returns its hash. Without a database: a no-op (still

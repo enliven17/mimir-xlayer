@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Mimir Markets",
     short_name: "Mimir Markets",
-    description: `Stake ${STAKE_TOKEN} on any claim. An AI oracle settles it in the open. Markets settle on Hedera, from any EVM wallet.`,
+    description: `Stake ${STAKE_TOKEN} on any claim. An AI oracle settles it in the open. Markets settle on X Layer, from any EVM wallet.`,
     start_url: "/en/arena",
     scope: "/",
     display: "standalone",

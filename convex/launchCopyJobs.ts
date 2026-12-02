@@ -23,7 +23,7 @@ export const arcOne = internalAction({
   handler: async (ctx, a): Promise<string> => {
     await ctx.runQuery(internal.marketDeployment.check, {});
     if (gated()) return "gated";
-    const chain = a.chain ?? "hedera";
+    const chain = a.chain ?? "xlayer";
     const cfg = serverMarketChains().chains[chain];
     if (!cfg.enabled) return "chain off";
     try {
@@ -34,7 +34,7 @@ export const arcOne = internalAction({
             finish: async (key, status, note) => void (await ctx.runMutation(internal.launchCopy.finish, { key, status, ...(note ? { note } : {}) })),
             arcSub: (id) => ctx.runQuery(internal.launchCopy.arcSub, { sub: id as typeof a.sub, chain }),
           },
-          // A copy wallet without HBAR cannot pay gas: it counts as empty (skipped, "copy wallet short").
+          // A copy wallet without OKB cannot pay gas: it counts as empty (skipped, "copy wallet short").
           balanceUsdc: async (wallet) => ((await walletGasWei(cfg, wallet)) === 0n ? 0 : indexToUsd(await walletUsdcWei(cfg, wallet))),
           stake: ({ walletId, marketId, side, amountUsdc }) =>
             ctx.runQuery(internal.launchCopy.arcSub, { sub: a.sub, chain }).then((s) =>

@@ -8,7 +8,7 @@ import type { PublicClient } from "viem";
 
 const contract = "0x0000000000000000000000000000000000000001" as const;
 const hash = `0x${"1".repeat(64)}` as const;
-const cfg = marketChains({ hedera: { mimirV3: contract, mimirPool: contract, fromBlock: "10" } }).chains.hedera;
+const cfg = marketChains({ xlayer: { mimirV3: contract, mimirPool: contract, fromBlock: "10" } }).chains.xlayer;
 const fresh = (): AuditState => ({ version: 1, deployment: "fixture", cursors: {}, seen: {}, jobs: {} });
 const p: AuditProposal = { chainId: cfg.chainId, contract, kind: "vs", marketId: "7", proposedAt: 100, disputableUntil: 3700, now: 200, live: true, side: 1, evidenceHash: hash, question: "Question?", labelA: "Yes", labelB: "No", resolutionUrl: "https://example.com", category: "custom", deadline: 99, createdAt: 1, summary: "proposal" };
 function client() {

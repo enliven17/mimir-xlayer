@@ -8,7 +8,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { spawnSync } from "node:child_process";
 
 test("standalone auditor prints reviewed owner setup transactions without broadcasting", () => {
-  const result = spawnSync(process.execPath, ["--import", "tsx", "agents/audit/run.ts", "--print-setup"], { cwd: process.cwd(), encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test", AUDIT_AGENT_ADDRESS: "0x00000000000000000000000000000000000000a1", HEDERA_NETWORK: "testnet", MIMIR_V3_ADDRESS: "0x0000000000000000000000000000000000000001", MIMIR_POOL_ADDRESS: "0x0000000000000000000000000000000000000002", MIMIR_FROM_BLOCK: "10" } });
+  const result = spawnSync(process.execPath, ["--import", "tsx", "agents/audit/run.ts", "--print-setup"], { cwd: process.cwd(), encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test", AUDIT_AGENT_ADDRESS: "0x00000000000000000000000000000000000000a1", XLAYER_NETWORK: "testnet", MIMIR_V3_ADDRESS: "0x0000000000000000000000000000000000000001", MIMIR_POOL_ADDRESS: "0x0000000000000000000000000000000000000002", MIMIR_FROM_BLOCK: "10" } });
   assert.equal(result.status, 0, result.stderr);
   const setup = JSON.parse(result.stdout);
   assert.equal(setup.broadcast, false);assert.equal(setup.calls.length, 2);
@@ -26,9 +26,9 @@ const proposal: AuditProposal = { chainId: 296, contract: other, kind: "vs", mar
 const review = { side: 2 as const, confidence: 95, explanation: "120 + 115 = 235.", model: "audit/test", evidence: { url: "https://example.com/game", text: "Final: 120–115", fetcher: "direct" }, reviewedAt: 200 };
 
 test("audit transactions use only existing dispute selectors with the ERC-20 bond", () => {
-  const chains = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains;
+  const chains = marketChains({ xlayer: { mimirV3: account, mimirPool: other } }).chains;
   const abi = parseAbi(["function disputeResolution(uint256)", "function dispute(uint256)"]);
-  for (const cfg of [chains.hedera]) for (const kind of ["vs", "pool"] as const) {
+  for (const cfg of [chains.xlayer]) for (const kind of ["vs", "pool"] as const) {
     const call = auditDisputeCall(cfg, kind, "7");
     assert.equal(call.to, kind === "vs" ? account : other);
     assert.equal(call.value ?? 0n, 0n, "the bond is pulled as ERC-20 USDC, never sent as value");
@@ -39,7 +39,7 @@ test("audit transactions use only existing dispute selectors with the ERC-20 bon
 });
 
 test("proposal reads are authoritative and bind the configured chain, contract and deadline", async () => {
-  const cfg = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains.hedera;
+  const cfg = marketChains({ xlayer: { mimirV3: account, mimirPool: other } }).chains.xlayer;
   const reads: string[] = [];
   const client = { getChainId: async () => cfg.chainId, getBlock: async () => ({ timestamp: 200n }), readContract: async (r: any) => {
     reads.push(r.functionName);assert.equal(r.address, account);assert.deepEqual(r.args ?? [], r.functionName === "disputeWindow" ? [] : [7n]);
@@ -144,7 +144,7 @@ test("receipt scheduling retains mined disputes and rotates older due jobs fairl
 });
 
 test("the receipt adapter rejects inclusion in an orphaned block", async () => {
-  const cfg = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains.hedera;
+  const cfg = marketChains({ xlayer: { mimirV3: account, mimirPool: other } }).chains.xlayer;
   const pub = { getTransactionReceipt: async () => ({ status: "success", blockNumber: 1n, blockHash: hash }), getBlock: async () => ({ hash: `0x${"2".repeat(64)}` }) } as unknown as PublicClient;
   const io = auditIO(cfg, pub, undefined, undefined, "observe", { proposal, status: "challenged", txHash: hash }, async () => {});
   assert.equal(await io.receipt(hash), null);
@@ -177,7 +177,7 @@ test("an unknown bond-approval transaction is reconciled before any further audi
 
 test("audit transaction signing retains the local account instead of switching to RPC wallet signing", async () => {
   const signer = privateKeyToAccount(`0x${"1".repeat(64)}`);
-  const cfg = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains.hedera;
+  const cfg = marketChains({ xlayer: { mimirV3: account, mimirPool: other } }).chains.xlayer;
   const wallet = { account: signer, chain: undefined, sendTransaction: async (args: any) => { assert.equal(args.account, signer);return hash; } } as unknown as WalletClient;
   const pub = { call: async () => ({ data: "0x" }) } as unknown as PublicClient;
   const job: AuditJob = { proposal: { ...proposal, chainId: cfg.chainId, contract: account }, status: "pending" };

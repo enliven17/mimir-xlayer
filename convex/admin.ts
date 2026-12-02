@@ -48,7 +48,7 @@ export const overview = query({
       ctx.db.query("marketTakes").order("desc").take(CAP.takes),
       ctx.db.query("councilDecisions").order("desc").take(CAP.decisions),
       ctx.db.query("heartbeats").take(50),
-      ctx.db.query("indexerCursor").withIndex("by_name", (q) => q.eq("name", "hedera")).unique(),
+      ctx.db.query("indexerCursor").withIndex("by_name", (q) => q.eq("name", "xlayer")).unique(),
     ]);
     const capped = {
       markets: markets.length >= CAP.markets,
@@ -58,17 +58,17 @@ export const overview = query({
       takes: takes.length >= CAP.takes,
     };
 
-    const creatorWallet = jsonEnv<{ address?: string }>("HEDERA_CREATOR_WALLET");
+    const creatorWallet = jsonEnv<{ address?: string }>("CREATOR_WALLET");
     const house = creatorWallet?.address?.toLowerCase() ?? null;
     const isHouse = (a: string) => a.toLowerCase() === house;
-    const council = Object.entries(jsonEnv<Record<string, { address: string }>>("HEDERA_COUNCIL_WALLETS") ?? {}).map(([slug, w]) => ({ slug, address: w.address.toLowerCase() }));
+    const council = Object.entries(jsonEnv<Record<string, { address: string }>>("COUNCIL_WALLETS") ?? {}).map(([slug, w]) => ({ slug, address: w.address.toLowerCase() }));
     const councilSet = new Set(council.map((c) => c.address));
     const signer = oracleKey();
     const oracleAddress = signer ? privateKeyToAccount(signer).address : null;
 
     // Market ids repeat across kinds: every key names the chain and the kind.
-    type Keyed = { chain?: "hedera"; kind: string; marketId: number };
-    const key = (r: Keyed) => `${r.chain ?? "hedera"}:${r.kind}:${r.marketId}`;
+    type Keyed = { chain?: "xlayer"; kind: string; marketId: number };
+    const key = (r: Keyed) => `${r.chain ?? "xlayer"}:${r.kind}:${r.marketId}`;
     const byKey = new Map(markets.map((m) => [key(m), m]));
     const posByMarket = new Map<string, typeof positions>();
     for (const p of positions) {
@@ -101,7 +101,7 @@ export const overview = query({
     const verdictOf = new Map(verdicts.map((x) => [key(x), x]));
     const takeOf = new Map(takes.map((t) => [key(t), t]));
     const row = (m: (typeof markets)[number]) => ({
-      chain: m.chain ?? "hedera",
+      chain: m.chain ?? "xlayer",
       kind: m.kind,
       marketId: m.marketId,
       question: m.question,
@@ -131,7 +131,7 @@ export const overview = query({
     const queue = tries
       .map((t) => {
         const m = byKey.get(key(t));
-        return { chain: t.chain ?? "hedera", kind: t.kind, marketId: t.marketId, attempts: t.attempts, notBefore: t.notBefore, lastError: t.lastError?.slice(0, 300) ?? null, question: m?.question ?? "", status: m?.status ?? null };
+        return { chain: t.chain ?? "xlayer", kind: t.kind, marketId: t.marketId, attempts: t.attempts, notBefore: t.notBefore, lastError: t.lastError?.slice(0, 300) ?? null, question: m?.question ?? "", status: m?.status ?? null };
       })
       .filter((t) => t.status !== "resolved" && t.status !== "cancelled");
     // Past the deadline and waiting on the oracle (VS needs a challenger to be decided; a pool needs nothing).

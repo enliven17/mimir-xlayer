@@ -1,5 +1,5 @@
 /**
- * POST /api/launch                 create an agent (signed by the owner, lib/launch/auth.ts): validate, make its Hedera
+ * POST /api/launch                 create an agent (signed by the owner, lib/launch/auth.ts): validate, make its X Layer
  *                                  wallet, store it live. Free: nothing to fund first. Returns its id and wallet.
  * GET  /api/launch?owner=<0x...>   that wallet's agents (public views).
  */
@@ -37,10 +37,10 @@ export async function POST(req: Request) {
   try {
     const r = await create(c, {
       checkKey: (p, k, m) => checkKey(p, k, m),
-      // Its Hedera wallet (Circle EVM-TESTNET / EVM). It needs HBAR for gas, sent by its owner or Mimir.
+      // Its X Layer wallet (Circle EVM-TESTNET / EVM). It needs OKB for gas, sent by its owner or Mimir.
       wallets: {
-        hedera: async (slug) => {
-          const [w] = await createWallets([slug], circleBlockchain(MARKET_CHAINS.chains.hedera.network), "mimir-launch");
+        xlayer: async (slug) => {
+          const [w] = await createWallets([slug], circleBlockchain(MARKET_CHAINS.chains.xlayer.network), "mimir-launch");
           return { id: w.id, address: w.address };
         },
       },

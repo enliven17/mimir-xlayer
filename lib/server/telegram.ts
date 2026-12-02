@@ -1,6 +1,6 @@
 /**
  * Telegram chats: who to message, and which wallet each chat follows.
- * Used by the bot (the webhook, lib/server/telegram-bot.ts), the Hedera events route and POST /api/telegram/link.
+ * Used by the bot (the webhook, lib/server/telegram-bot.ts), the X Layer events route and POST /api/telegram/link.
  * Kept in the backend (lib/server/store.ts) as `telegram_chats`: key chat id, i1 the linked wallet, i2 the
  * pending link code. No-ops without the backend.
  */
@@ -207,7 +207,7 @@ export async function deliverTelegram(e: NotificationEvent): Promise<void> {
   for (const c of chats) await sendTo(Number(c.chat_id), text, { reply_markup: marketButton(e.claimId) });
 }
 
-/** A new Hedera market to every chat that wants new markets. */
+/** A new X Layer market to every chat that wants new markets. */
 export async function broadcastArcMarket(m: { question: string; stakeA: string; deadline: number; url: string; card?: string }): Promise<void> {
   if (!storeEnabled()) return;
   const chats = (await liveChats()).filter((c) => c.new_markets !== false);
@@ -228,7 +228,7 @@ export async function broadcastArcMarket(m: { question: string; stakeA: string; 
   }
 }
 
-/** A personal Hedera message to every chat following `wallet` (an EVM address) that wants this kind. */
+/** A personal X Layer message to every chat following `wallet` (an EVM address) that wants this kind. */
 export async function deliverArc(wallet: string, text: string, pref: AlertPref, url: string, card?: string): Promise<void> {
   if (!storeEnabled()) return;
   const chats = (await liveChats(wallet)).filter((c) => c[pref] !== false);

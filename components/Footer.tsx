@@ -51,7 +51,7 @@ const BUILD: readonly NavItem[] = [...groupItems("build"), ...mimirItem("terms")
 
 const formatSlot = (n: number) => Math.round(n).toLocaleString("en-US");
 
-/** Latest Hedera block, polled only while the footer is on screen. */
+/** Latest X Layer block, polled only while the footer is on screen. */
 function useLiveSlot(target: React.RefObject<HTMLElement | null>): number | null {
   const [slot, setSlot] = useState<number | null>(null);
   const [visible, setVisible] = useState(false);

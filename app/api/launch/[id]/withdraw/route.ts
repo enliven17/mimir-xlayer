@@ -1,7 +1,7 @@
 /**
  * POST /api/launch/:id/withdraw { amount, asset? }: part (or all) of an agent's free funds back to its owner's wallet,
  * signed by the owner. Never to an address from the request. Open stakes stay put and settle on their own.
- *   asset  "usdc" (default) or "hbar": the gas money the owner sent it
+ *   asset  "usdc" (default) or "okb": the gas money the owner sent it
  * Both are transfers Circle signs and we broadcast (lib/server/chain-circle.ts).
  */
 import { z } from "zod";
@@ -20,7 +20,7 @@ export const maxDuration = 120; // Circle confirmations wait up to 90 s
 
 const Body = z.object({
   amount: z.number().positive().max(1_000_000),
-  asset: z.enum(["usdc", "hbar"]).default("usdc"),
+  asset: z.enum(["usdc", "okb"]).default("usdc"),
 });
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -31,7 +31,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const parsed = Body.safeParse(g.body);
   if (!parsed.success) return fail(400, "amount must be a positive number");
   const { amount, asset } = parsed.data;
-  const cfg = MARKET_CHAINS.chains.hedera;
+  const cfg = MARKET_CHAINS.chains.xlayer;
   const chain = cfg.id;
   const c = launchCx();
   if (!c) return fail(503, "Launch is not configured on this server.");
@@ -47,10 +47,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
   try {
     let tx: string;
-    if (asset === "hbar") {
+    if (asset === "okb") {
       const wei = BigInt(Math.floor(amount * 1e8)) * 10_000_000_000n; // tinybar precision
       const balance = await walletGasWei(cfg, wallet.address);
-      if (wei > balance) return fail(400, `Only ${Number(balance) / 1e18} HBAR is in its wallet (the transfer's own gas comes from it too).`);
+      if (wei > balance) return fail(400, `Only ${Number(balance) / 1e18} OKB is in its wallet (the transfer's own gas comes from it too).`);
       tx = await circleSendGas(cfg, wallet, to as Address, wei);
     } else {
       const wei = BigInt(Math.floor(amount * 1e6)) * 1_000_000_000_000n;

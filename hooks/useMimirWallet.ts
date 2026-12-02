@@ -2,7 +2,7 @@
 
 /**
  * The one place UI code reads the wallet: the connected EVM wallet (ConnectKit, components/market/useEvmWallet.ts), on
- * Hedera. Its address is the user's identity everywhere on Mimir. `signMessage` is EIP-191 personal_sign and
+ * X Layer. Its address is the user's identity everywhere on Mimir. `signMessage` is EIP-191 personal_sign and
  * returns the 0x signature lib/owner.ts verifies; null while nothing is connected.
  */
 import { useCallback } from "react";

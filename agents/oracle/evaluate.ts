@@ -96,7 +96,7 @@ export async function evaluateClaim(
   mode: "settle" | "forecast" = "settle",
 ): Promise<OracleVerdict> {
   const potUsdc = fromUsdcUnits(claim.creatorStake + claim.totalChallengerStake);
-  const prompt = `You are Mimir, an impartial AI oracle for a USDC prediction market on Hedera.
+  const prompt = `You are Mimir, an impartial AI oracle for a USDC prediction market on X Layer.
 
 ${INJECTION_GUARD}
 

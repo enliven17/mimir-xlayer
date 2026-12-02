@@ -1,9 +1,9 @@
 import "server-only";
 
 /**
- * Baskets and copy trading on Hedera: the pure functions of
- * lib/baskets.ts and lib/copy-signals.ts, fed from the Convex index. Each claim keeps its chain; a copy follows it. Members resolve to the addresses that stake on Hedera: a
- * persona's Circle wallet, an agent's Hedera operator. Addresses are lowercase.
+ * Baskets and copy trading on X Layer: the pure functions of
+ * lib/baskets.ts and lib/copy-signals.ts, fed from the Convex index. Each claim keeps its chain; a copy follows it. Members resolve to the addresses that stake on X Layer: a
+ * persona's Circle wallet, an agent's X Layer operator. Addresses are lowercase.
  */
 import type { IndexedClaim } from "@/lib/baskets";
 import { store } from "./store";
@@ -43,7 +43,7 @@ export async function arcClaimsChallengedBy(wallets: string[], states: number[],
     resolved_at: m.status === "resolved" ? m.deadline : 0,
     max_challengers: 100,
     delegated: false,
-    // No fee on winnings on Hedera (entry fees are already out of the stakes); copies add theirs at payout.
+    // No fee on winnings on X Layer (entry fees are already out of the stakes); copies add theirs at payout.
     platform_fee_bps: 0,
     agent_fee_bps: 0,
     challengers: m.positions.filter((p) => p.side === 2).map((p) => ({ addr: p.user, stake: units(p.amount) })),
@@ -60,7 +60,7 @@ export async function arcClaimsChallengedBy(wallets: string[], states: number[],
 export async function arcClaimStates(ids: number[]): Promise<Map<number, { state: number; winnerSide: number }>> {
   if (!ids.length) return new Map();
   const wanted = new Set(ids);
-  const markets = await arcMarketList("vs", "hedera");
+  const markets = await arcMarketList("vs", "xlayer");
   return new Map(
     markets.filter((m) => wanted.has(m.marketId)).map((m) => [m.marketId, { state: STATE_OF[m.status] ?? 0, winnerSide: m.winner }] as const),
   );

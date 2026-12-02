@@ -24,7 +24,7 @@ import PublicMarketRecord from "./PublicMarketRecord";
 import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 type Council = CouncilAgent & { displayName: string; bio: string };
-type Bet = { chain?: "hedera"; kind: "vs" | "pool"; marketId: number; label: string; question: string; usdc: number; outcome: "open" | "won" | "lost" | "refunded"; pnl: number };
+type Bet = { chain?: "xlayer"; kind: "vs" | "pool"; marketId: number; label: string; question: string; usdc: number; outcome: "open" | "won" | "lost" | "refunded"; pnl: number };
 type Detail = {
   agent: null | { events: { at: number; kind: string; text: string; chain: string | null; tx: string | null }[] };
   record: Bet[];
@@ -117,7 +117,7 @@ function RecordSection({ slug }: { slug: string }) {
           {bets.length ? (
             <ul className="m-0 grid list-none gap-1.5 p-0 text-[13px]">
               {bets.slice(0, 15).map((b) => (
-                <li key={`${b.chain ?? "hedera"}-${b.kind}-${b.marketId}-${b.label}`} className="flex items-baseline justify-between gap-3">
+                <li key={`${b.chain ?? "xlayer"}-${b.kind}-${b.marketId}-${b.label}`} className="flex items-baseline justify-between gap-3">
                   <Link href={marketPath(b.chain, b.kind, b.marketId)} className="min-w-0 truncate text-muted hover:text-coral">
                     <span className="text-cream">{b.label}</span> · {b.question}
                   </Link>

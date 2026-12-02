@@ -1,6 +1,6 @@
 /**
- * The Hedera index (convex/markets.ts markets) as the landing's feed shape
- * (lib/landing.ts), so every landing section reads Hedera without knowing it.
+ * The X Layer index (convex/markets.ts markets) as the landing's feed shape
+ * (lib/landing.ts), so every landing section reads X Layer without knowing it.
  * Amounts go from 18-dp wei to the 6-dp units the landing formats; states use
  * the same numbering as MimirV3 (0 open … 5 disputed).
  */
@@ -8,8 +8,8 @@ import type { LandingClaim, LandingFeed } from "../landing";
 import { marketPath } from "../chains/links";
 
 export interface ArcIndexMarket {
-  /** Always "hedera" (absent reads as hedera). */
-  chain?: "hedera";
+  /** Always "xlayer" (absent reads as xlayer). */
+  chain?: "xlayer";
   kind: "vs" | "pool";
   marketId: number;
   question: string;

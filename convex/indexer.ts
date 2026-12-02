@@ -1,8 +1,8 @@
-// The market indexer on Hedera (convex/crons.ts): pulls MimirPool (and, where deployed, MimirV3) logs since the
+// The market indexer on X Layer (convex/crons.ts): pulls MimirPool (and, where deployed, MimirV3) logs since the
 // cursor, re-reads every market they touch from the chain (so contract logic is never re-implemented here) and hands
-// the snapshots to markets.apply in one transaction. Hedera's 6-dp USDC amounts are scaled to the 18-dp index unit on the
+// the snapshots to markets.apply in one transaction. X Layer's 6-dp USDC amounts are scaled to the 18-dp index unit on the
 // way in (readVs / readPool below, eventRow in lib/chains/indexer.ts).
-// Finality: Hedera is aBFT (a block once read through the relay is final), so the indexer follows its head directly.
+// Finality: X Layer is aBFT (a block once read through the relay is final), so the indexer follows its head directly.
 // Without the pool contract in the Convex env the chain is disabled: the run returns at once.
 import { internalSecret } from "../lib/internal-secrets";
 import { createPublicClient, parseEventLogs } from "viem";
@@ -17,7 +17,7 @@ import { triageMarket } from "../lib/jev-triage";
 import { vChain } from "./schema";
 import { readPool, readVs } from "../lib/chains/snapshot";
 
-// Hedera's relay (Hashio) caps eth_getLogs at a range of a few hundred blocks; ~2 s blocks, so a minute of cron is
+// X Layer's relay (Hashio) caps eth_getLogs at a range of a few hundred blocks; ~2 s blocks, so a minute of cron is
 // ~30 blocks. shortcut: fixed chunk and per-run cap; a private relay or mirror node can take bigger ranges.
 const CHUNK = 500n;
 const MAX_CHUNKS = 40;
@@ -26,7 +26,7 @@ export const sync = internalAction({
   handler: async (ctx, args) => {
     await ctx.runQuery(internal.marketDeployment.check, {});
     if (process.env.MIMIR_BACKEND_OFF === "1") return; // this deployment is switched off (crons.ts)
-    const chainId: MarketChainId = args.chain ?? "hedera";
+    const chainId: MarketChainId = args.chain ?? "xlayer";
     const cfg = serverMarketChains().chains[chainId];
     if (!cfg.enabled) return; // the pool contract is not configured on this deployment
     await ctx.runMutation(internal.admin.beat, { name: `${chainId}-sync` });

@@ -3,8 +3,8 @@
 /**
  * /arena/create: open a VS market (the default: you back one side,
  * challengers take the other, up to 5× your stake) or a two-sided pool, in
- * one form, on Hedera (VS only where MimirV3 is deployed): an exact USDC
- * approve, then the create; gas in HBAR. Then the market page.
+ * one form, on X Layer (VS only where MimirV3 is deployed): an exact USDC
+ * approve, then the create; gas in OKB. Then the market page.
  */
 import WalletFunding from "@/components/wallet/WalletFunding";
 import { useQuery } from "@/lib/convex-react";

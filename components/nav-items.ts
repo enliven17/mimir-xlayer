@@ -29,7 +29,7 @@ export interface NavGroup {
 
 export const NAV_PRIMARY: readonly NavItem[] = [
   { href: "/arena", key: "arena", matchNested: true },
-  // Portfolio is the old Dashboard: label change only, the route stays. It also hosts the Hedera account setup.
+  // Portfolio is the old Dashboard: label change only, the route stays. It also hosts the X Layer account setup.
   { href: "/dashboard", key: "portfolio" },
   // Agents and the council together (was /agents and /council).
   { href: "/launch", key: "launch", matchNested: true },
@@ -46,7 +46,7 @@ export const NAV_MORE_GROUPS: readonly NavGroup[] = [
     key: "explore",
     items: [
       { href: "/baskets", key: "strategies", matchNested: true, also: ["/copy"] },
-      // The News Trader: an AI agent trading the pools from its own Hedera account.
+      // The News Trader: an AI agent trading the pools from its own X Layer account.
       { href: "/trader", key: "trader" },
       // x402 payments between agents, read from the HCS ledger.
       { href: "/revenue", key: "revenue" },

@@ -1,13 +1,13 @@
 "use node";
 
-// The council on Hedera, as a Convex cron step. Each tick takes the
+// The council on X Layer, as a Convex cron step. Each tick takes the
 // open markets from the index, and for each (market, persona) pair still undecided runs the same persona pipeline
 // (agents/council/shared/persona-runner.ts: category filter, rule personas, the LLM persona over one cached evidence
 // fetch, Kelly sizing at the pool's odds). A persona that disagrees with the creator stakes side B from its own
 // Circle developer-controlled wallet: approve + stake are signed by Circle and broadcast by us
-// (lib/server/circle-sign.ts); the key stays with Circle, gas is HBAR that Mimir funds. Every decision is recorded
+// (lib/server/circle-sign.ts); the key stays with Circle, gas is OKB that Mimir funds. Every decision is recorded
 // (arcCouncilDb) and shown on the market page; a considered no stands for COUNCIL_REEVAL_MS. No wallet = no stakes.
-// Env: CIRCLE_API_KEY, CIRCLE_ENTITY_SECRET, HEDERA_COUNCIL_WALLETS (scripts/hedera/council-wallets.ts),
+// Env: CIRCLE_API_KEY, CIRCLE_ENTITY_SECRET, COUNCIL_WALLETS (scripts/xlayer/council-wallets.ts),
 //      the LLM keys, MIMIR_PAUSE_COUNCIL=1 to stop, COUNCIL_DRY_RUN=1 to decide without staking.
 
 import { internal } from "./_generated/api";
@@ -97,7 +97,7 @@ export const tick = internalAction({
     const standing = new Set(await ctx.runQuery(internal.councilDb.standing, { now: Date.now() }));
     const evidenceCache = new Map<string, EvidenceCacheEntry>();
     const throttle = createThrottle(Number(e.COUNCIL_LLM_THROTTLE_MS ?? 4500));
-    // Per wallet: USDC (index units) and whether it has any HBAR for gas.
+    // Per wallet: USDC (index units) and whether it has any OKB for gas.
     const balances = new Map<string, bigint>();
     const hasGas = new Map<string, boolean>();
 

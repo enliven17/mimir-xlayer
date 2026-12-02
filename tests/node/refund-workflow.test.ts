@@ -9,7 +9,7 @@ const deadline = 1_800_000_000;
 const proposedAt = deadline + grace - 100;
 const refundAt = proposedAt + grace;
 const row = (kind: "vs" | "pool", marketId: number, extra = {}) => ({
-  chain: "hedera", kind, marketId, creator: "creator", status: "proposed", deadline,
+  chain: "xlayer", kind, marketId, creator: "creator", status: "proposed", deadline,
   updatedBlock: 10, createdAt: deadline - 1000, stakeA: "10", stakeB: "10", winner: 0,
   disputableUntil: proposedAt + 60, refundAt, ...extra,
 });
@@ -29,12 +29,12 @@ test("worker offers paused proposals for refunds only after their full grace", a
   await backend.db.insert("markets", row("pool", 2));
   await backend.db.insert("markets", row("vs", 3, { chain: "base" }));
   const work = (now: number, vsPaused: boolean, poolPaused: boolean) =>
-    backend.run(oracleWork, { chain: "hedera", now, vsPaused, poolPaused });
+    backend.run(oracleWork, { chain: "xlayer", now, vsPaused, poolPaused });
   assert.deepEqual((await work(refundAt - 1, true, true)).refund, []);
   assert.deepEqual((await work(refundAt, false, false)).refund, []);
   const paused = await work(refundAt, true, false);
-  assert.deepEqual(paused.refund, [{ chain: "hedera", kind: "vs", marketId: 1 }]);
-  assert.deepEqual(paused.finalize, [{ chain: "hedera", kind: "pool", marketId: 2 }]);
+  assert.deepEqual(paused.refund, [{ chain: "xlayer", kind: "vs", marketId: 1 }]);
+  assert.deepEqual(paused.finalize, [{ chain: "xlayer", kind: "pool", marketId: 2 }]);
   assert.deepEqual((await work(refundAt, true, true)).refund.map((m: any) => m.marketId), [1, 2]);
 });
 
@@ -43,10 +43,10 @@ test("paused pools still offer refunds for payment, but hold contested winners",
   await backend.db.insert("markets", row("pool", 1, { status: "resolved", winner: 4 }));
   await backend.db.insert("markets", row("pool", 2, { status: "resolved", winner: 1 }));
   await backend.db.insert("markets", row("pool", 3, { status: "resolved", winner: 1, stakeB: "0" }));
-  for (const marketId of [1, 2, 3]) await backend.db.insert("positions", { chain: "hedera", kind: "pool", marketId, user: "alice", side: 1, claimed: false });
-  const work = await backend.run(oracleWork, { chain: "hedera", now: refundAt, vsPaused: true, poolPaused: true });
+  for (const marketId of [1, 2, 3]) await backend.db.insert("positions", { chain: "xlayer", kind: "pool", marketId, user: "alice", side: 1, claimed: false });
+  const work = await backend.run(oracleWork, { chain: "xlayer", now: refundAt, vsPaused: true, poolPaused: true });
   assert.deepEqual(work.pay.map((p: any) => p.marketId).sort(), [1, 3]);
-  const unpaused = await backend.run(oracleWork, { chain: "hedera", now: refundAt });
+  const unpaused = await backend.run(oracleWork, { chain: "xlayer", now: refundAt });
   assert.deepEqual(unpaused.pay.map((p: any) => p.marketId).sort(), [1, 2, 3]);
 });
 
@@ -55,10 +55,10 @@ test("late losing deposits are offered for autopay, including during pause; clai
   const backend = memoryBackend();
   await backend.db.insert("markets", row("pool", 4, { status: "resolved", winner: 1, settlementCutoff: deadline - 100 }));
   for (const [user, side, claimed] of [["winner", 1, false], ["loser-with-late-deposit", 2, false], ["already-paid", 2, true]]) {
-    await backend.db.insert("positions", { chain: "hedera", kind: "pool", marketId: 4, user, side, claimed });
+    await backend.db.insert("positions", { chain: "xlayer", kind: "pool", marketId: 4, user, side, claimed });
   }
   for (const poolPaused of [false, true]) {
-    const work = await backend.run(oracleWork, { chain: "hedera", now: refundAt, poolPaused });
+    const work = await backend.run(oracleWork, { chain: "xlayer", now: refundAt, poolPaused });
     assert.deepEqual(work.pay, [{ marketId: 4, users: ["winner", "loser-with-late-deposit"] }]);
     // On-chain claimable/simulation excludes zero payouts and holds mixed winning payouts while paused.
   }
@@ -69,11 +69,11 @@ test("zero-owed users cannot starve older winners and a newer snapshot invalidat
   const backend = memoryBackend();
   for (let id = 1; id <= 51; id++) {
     await backend.db.insert("markets", row("pool", id, { status: "resolved", winner: 1, settlementCutoff: deadline - 100, deadline: deadline + id }));
-    await backend.db.insert("positions", { chain: "hedera", kind: "pool", marketId: id, user: id === 1 ? "unpaid-winner" : "early-loser", side: id === 1 ? 1 : 2 });
+    await backend.db.insert("positions", { chain: "xlayer", kind: "pool", marketId: id, user: id === 1 ? "unpaid-winner" : "early-loser", side: id === 1 ? 1 : 2 });
   }
-  const run = () => backend.run(oracleWork, { chain: "hedera", now: refundAt });
+  const run = () => backend.run(oracleWork, { chain: "xlayer", now: refundAt });
   assert.equal((await run()).pay.some((p: any) => p.marketId === 1), false);
-  for (let id = 2; id <= 51; id++) await backend.run(recordZeroPoolPayout, { chain: "hedera", marketId: id, user: "early-loser", block: 11, outcome: 1, cutoff: deadline - 100 });
+  for (let id = 2; id <= 51; id++) await backend.run(recordZeroPoolPayout, { chain: "xlayer", marketId: id, user: "early-loser", block: 11, outcome: 1, cutoff: deadline - 100 });
   assert.deepEqual((await run()).pay, [{ marketId: 1, users: ["unpaid-winner"] }]);
   const m = (await backend.db.query("markets").collect()).find((m: any) => m.marketId === 51);
   await backend.db.patch(m._id, { updatedBlock: 12 });
@@ -83,8 +83,8 @@ test("zero-owed users cannot starve older winners and a newer snapshot invalidat
 test("zero acknowledgement rejects stale or mismatched settlement snapshots", async () => {
   const backend = memoryBackend();
   await backend.db.insert("markets", row("pool", 1, { status: "resolved", winner: 1, settlementCutoff: 80 }));
-  const id = await backend.db.insert("positions", { chain: "hedera", kind: "pool", marketId: 1, user: "alice", side: 2 });
-  const a = { chain: "hedera", marketId: 1, user: "alice", block: 11, outcome: 1, cutoff: 80 };
+  const id = await backend.db.insert("positions", { chain: "xlayer", kind: "pool", marketId: 1, user: "alice", side: 2 });
+  const a = { chain: "xlayer", marketId: 1, user: "alice", block: 11, outcome: 1, cutoff: 80 };
   for (const extra of [{ block: 9 }, { outcome: 2 }, { cutoff: 81 }]) {
     await backend.run(recordZeroPoolPayout, { ...a, ...extra });
     assert.equal((await backend.db.get(id)).zeroPayoutBlock, undefined);
@@ -95,10 +95,10 @@ test("failed or paused positive payouts back off without blocking other markets"
   const backend = memoryBackend();const now = Math.floor(Date.now() / 1000);
   for (const marketId of [1, 2]) {
     await backend.db.insert("markets", row("pool", marketId, { status: "resolved", winner: 1, settlementCutoff: 80, deadline: now - 10 }));
-    await backend.db.insert("positions", { chain: "hedera", kind: "pool", marketId, user: `user${marketId}`, side: 1 });
+    await backend.db.insert("positions", { chain: "xlayer", kind: "pool", marketId, user: `user${marketId}`, side: 1 });
   }
-  await backend.run(deferPoolPayout, { chain: "hedera", marketId: 2, user: "user2" });
-  const run = (at: number) => backend.run(oracleWork, { chain: "hedera", now: at, poolPaused: true });
+  await backend.run(deferPoolPayout, { chain: "xlayer", marketId: 2, user: "user2" });
+  const run = (at: number) => backend.run(oracleWork, { chain: "xlayer", now: at, poolPaused: true });
   assert.deepEqual((await run(now)).pay, [{ marketId: 1, users: ["user1"] }]);
   assert.equal((await run(now + 601)).pay.length, 2);
 });

@@ -9,7 +9,7 @@
  * pointless, 429 for rate limits, 503 when the database or chain is down.
  *
  * On-chain writes never touch a key here: they return unsigned transactions on the
- * request's market chain (`chain`: "hedera", the default) for the agent to
+ * request's market chain (`chain`: "xlayer", the default) for the agent to
  * sign with its operator key (one EVM address on both chains) and send itself.
  */
 import {
@@ -261,7 +261,7 @@ async function handleRegister(env: AgentEnvelope): Promise<Handled> {
     throw new AgentEnvelopeError("operator proof does not match", 401, "bad_operator_proof");
   }
 
-  // Where the agent's transactions on Hedera come from (an EVM operator). Registering is free.
+  // Where the agent's transactions on X Layer come from (an EVM operator). Registering is free.
   const arcOperator = env.body.arcOperator === undefined ? null : arcOperatorOf(env.body.arcOperator);
   if (env.body.arcOperator !== undefined && !arcOperator) {
     throw new AgentEnvelopeError("arcOperator must be an EVM address", 400, "bad_wallets");
@@ -292,7 +292,7 @@ async function handleRegister(env: AgentEnvelope): Promise<Handled> {
 
 // ── everything else ─────────────────────────────────────────────────────────
 
-/** Live markets the agent opened from its Hedera operator (the index). */
+/** Live markets the agent opened from its X Layer operator (the index). */
 async function activeMarketsOf(agent: AgentRecord): Promise<number> {
   if (!agent.arcOperator || !arcAgentsEnabled()) return 0;
   const operator = agent.arcOperator.toLowerCase();
@@ -354,7 +354,7 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
     }
     if (!agent.arcOperator) {
       if (reservation !== null) await releaseStake(reservation, "no_arc_operator").catch(() => undefined);
-      throw new AgentEnvelopeError("set an operator first (setArcOperator): transactions are sent from it, on Hedera", 409, "no_arc_operator");
+      throw new AgentEnvelopeError("set an operator first (setArcOperator): transactions are sent from it, on X Layer", 409, "no_arc_operator");
     }
     let prepared;
     try {
@@ -374,7 +374,7 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
         signer: agent.arcOperator,
         transactions: prepared.transactions,
         submit:
-          `Sign each transaction with the operator key and send it to Hedera, in order, waiting for each to land (an approve comes first when the ${STAKE_TOKEN} allowance is short). Gas is HBAR.`,
+          `Sign each transaction with the operator key and send it to X Layer, in order, waiting for each to land (an approve comes first when the ${STAKE_TOKEN} allowance is short). Gas is OKB.`,
       },
     };
   }
@@ -533,7 +533,7 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
           ok: true,
           payoutWallet: agent.payoutWallet,
           // The contracts pay a referrer's share straight to it at payout: nothing accrues here to claim.
-          note: "Referrer and copy fees are paid by the contracts (on Hedera) directly to the wallet named in the stake.",
+          note: "Referrer and copy fees are paid by the contracts (on X Layer) directly to the wallet named in the stake.",
         },
       };
     }
@@ -549,7 +549,7 @@ function requireArc(): void {
 
 function requireArcOperator(agent: AgentRecord): `0x${string}` {
   requireArc();
-  if (!agent.arcOperator) throw new AgentEnvelopeError("set an Hedera operator first (setArcOperator)", 409, "no_arc_operator");
+  if (!agent.arcOperator) throw new AgentEnvelopeError("set an X Layer operator first (setArcOperator)", 409, "no_arc_operator");
   return agent.arcOperator as `0x${string}`;
 }
 

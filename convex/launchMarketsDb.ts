@@ -83,7 +83,7 @@ export const record = internalMutation({
     await ctx.db.insert("launchMarkets", { ...a, at: Date.now() });
     await ctx.db.insert("launchEvents", {
       agent: a.agent, at: Date.now(), kind: "market", chain: a.chain, tx: a.tx,
-      text: `opened a market on Hedera: "${a.question.slice(0, 120)}" (${a.category}), staking ${a.seedUsdc} USDC on its side`.slice(0, 300),
+      text: `opened a market on X Layer: "${a.question.slice(0, 120)}" (${a.category}), staking ${a.seedUsdc} USDC on its side`.slice(0, 300),
     });
   },
 });

@@ -1,5 +1,5 @@
 /**
- * GET /api/launch/:id/detail: an agent's full page (reasoning log, its Hedera stakes and their outcomes). Public.
+ * GET /api/launch/:id/detail: an agent's full page (reasoning log, its X Layer stakes and their outcomes). Public.
  */
 import { api } from "@/convex/_generated/api";
 import { COUNCIL_AGENTS } from "@/lib/launch/council-view";

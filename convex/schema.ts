@@ -1,13 +1,13 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-// The markets on Hedera (lib/chains/registry.ts) as indexed from MimirPool (kind "pool") and, where deployed, MimirV3
+// The markets on X Layer (lib/chains/registry.ts) as indexed from MimirPool (kind "pool") and, where deployed, MimirV3
 // (kind "vs") by convex/indexer.ts. Every market row carries its `chain`
-// ("hedera"), and (chain, kind, marketId) is the key; reads treat a missing chain as "hedera".
-// Amounts are 18-dp index-unit strings (lib/chains/amounts.ts: Hedera's 6-dp USDC is scaled by 1e12 on the way in;
+// ("xlayer"), and (chain, kind, marketId) is the key; reads treat a missing chain as "xlayer".
+// Amounts are 18-dp index-unit strings (lib/chains/amounts.ts: X Layer's 6-dp USDC is scaled by 1e12 on the way in;
 // 18 dp overflows int64 past ~9.2 USDC); the *Usd floats are for sorting and display.
 const kind = v.union(v.literal("vs"), v.literal("pool"));
-export const vChain = v.literal("hedera");
+export const vChain = v.literal("xlayer");
 /** Optional in the validator; every row the indexer writes sets it. */
 const chain = v.optional(vChain);
 export const status = v.union(
@@ -207,7 +207,7 @@ export default defineSchema({
     creator: v.optional(v.string()),
   }).index("by_market", ["chain", "kind", "marketId"]),
 
-  /** One row per indexer (name = the chain id, "hedera"): the last block fully applied. */
+  /** One row per indexer (name = the chain id, "xlayer"): the last block fully applied. */
   indexerCursor: defineTable({ name: v.string(), block: v.number() }).index("by_name", ["name"]),
 
   discoveryFollows: defineTable({ owner: v.string(), target: v.string(), at: v.number() }).index("by_owner", ["owner"]).index("by_owner_target", ["owner", "target"]),
@@ -237,7 +237,7 @@ export default defineSchema({
 
   /**
    * The app's own records, once Postgres tables (convex/appStore.ts, lib/server/store.ts): agents and their API
-   * keys, nonces and replies, baskets, copy permissions, invites, Hedera account bindings, Telegram chats, the campaign,
+   * keys, nonces and replies, baskets, copy permissions, invites, X Layer account bindings, Telegram chats, the campaign,
    * rate-limit counters and the wallet relay. One row per record: `t` is the old table name, `k` its primary key,
    * `d` the row with the old column names, `i1`/`i2` the one or two columns a table is looked up by (an owner, a
    * follower, a status). Every write goes through a secret-checked mutation; conditional writes are atomic there.
@@ -257,7 +257,7 @@ export default defineSchema({
 
   /**
    * Mimir Launch (lib/launch): hosted agents. Free to create and live at once. Each stakes on Mimir markets from its
-   * Hedera wallet (Circle developer-controlled, signing only, funded by its owner in USDC and HBAR for gas) and may open
+   * X Layer wallet (Circle developer-controlled, signing only, funded by its owner in USDC and OKB for gas) and may open
    * its own markets.
    * It never trades tokens.
    * Market rules are validated in lib/launch before they are stored. A sealed own-key brain never leaves the server
@@ -282,7 +282,7 @@ export default defineSchema({
       /** Opening its own markets (lib/launch/agent-markets.ts): off unless the owner turns it on; gas from its wallet. */
       create: v.optional(v.object({ enabled: v.boolean(), perDay: v.number() })),
     }),
-    /** Its Hedera wallet (Circle, blockchain EVM-TESTNET / EVM): stakes in USDC, pays gas in HBAR (lib/launch/flow.ts). */
+    /** Its X Layer wallet (Circle, blockchain EVM-TESTNET / EVM): stakes in USDC, pays gas in OKB (lib/launch/flow.ts). */
     wallet: v.optional(v.object({ walletId: v.string(), address: v.string() })),
     /** Random id bound into the sealed BYOK key (lib/launch/byok AAD), fixed for the agent's life. */
     uid: v.string(),
@@ -352,13 +352,13 @@ export default defineSchema({
 
   /**
    * Copy staking (lib/launch/copy-stake.ts): one per (agent, follower). `agent` is a launch agent's or a council persona's
-   * copy key (lib/launch/copy-key.ts). The follower's Circle copy wallet on Hedera stakes the same side as the agent;
+   * copy key (lib/launch/copy-key.ts). The follower's Circle copy wallet on X Layer stakes the same side as the agent;
    * a stopped subscription takes no new stakes.
    */
   launchCopies: defineTable({
     agent: v.string(),
     follower: v.string(),
-    /** The follower's copy wallet (Circle, Hedera): copies go from here (USDC, HBAR for gas). */
+    /** The follower's copy wallet (Circle, X Layer): copies go from here (USDC, OKB for gas). */
     wallet: v.optional(v.object({ walletId: v.string(), address: v.string(), maxPerStakeUsdc: v.number(), on: v.boolean() })),
     active: v.boolean(),
     pausedReason: v.optional(v.string()),

@@ -1,12 +1,12 @@
 /**
- * Mimir Sentinel: re-verifies every Hedera oracle proposal still inside its dispute window and, with --dispute,
+ * Mimir Sentinel: re-verifies every X Layer oracle proposal still inside its dispute window and, with --dispute,
  * disputes the faulty ones from your own wallet (the contracts take disputes from wallets holding a position in the
  * market). The 2 USDC bond comes back when the arbiter agrees.
  *
  *   SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts            # report only
  *   SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also send dispute transactions
  *
- * Env: the Hedera chain env lib/chains/registry.ts reads (network, contract addresses), MIMIR_API (default
+ * Env: the X Layer chain env lib/chains/registry.ts reads (network, contract addresses), MIMIR_API (default
  * https://mimirmarkets.xyz), SENTINEL_LOOKBACK_BLOCKS (default 200000). The key stays on your machine; it signs
  * only approve(exact bond) and dispute(id).
  */
@@ -32,7 +32,7 @@ const POOL = parseAbi([
   "function dispute(uint256 id)",
   "function DISPUTE_BOND() view returns (uint256)",
 ]);
-const CHUNK = 500n; // the Hedera relay caps eth_getLogs ranges
+const CHUNK = 500n; // the X Layer relay caps eth_getLogs ranges
 
 type Kind = "vs" | "pool";
 interface Open {
@@ -54,9 +54,9 @@ async function main() {
   const send = process.argv.includes("--dispute");
   const key = process.env.SENTINEL_PRIVATE_KEY?.trim() as Hex | undefined;
   if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error("set SENTINEL_PRIVATE_KEY (your own wallet; it never leaves this machine)");
-  const cfg = serverMarketChains().chains.hedera;
+  const cfg = serverMarketChains().chains.xlayer;
   const { mimirV3: v3, mimirPool: pool } = cfg.contracts;
-  if (!pool) throw new Error("the Hedera pool contract address is not configured");
+  if (!pool) throw new Error("the X Layer pool contract address is not configured");
   const ctx: Ctx = { cfg, pub: chainPublicClient(cfg), v3, pool };
   const api = (process.env.MIMIR_API ?? "https://mimirmarkets.xyz").replace(/\/$/, "");
 
@@ -114,7 +114,7 @@ async function proposalOf({ pub, v3, pool }: Ctx, o: Open): Promise<Proposal> {
 }
 
 async function bundleOf(api: string, o: Open): Promise<VerdictBundle | null> {
-  const res = await fetch(`${api}/api/markets/${o.kind}/${o.id}?chain=hedera`).catch(() => null);
+  const res = await fetch(`${api}/api/markets/${o.kind}/${o.id}?chain=xlayer`).catch(() => null);
   if (!res?.ok) return null;
   const body = (await res.json()) as { data?: { market?: { verdict?: { evidenceHash?: string | null; bundle?: string | null } | null } } };
   const v = body.data?.market?.verdict;

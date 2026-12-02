@@ -1,10 +1,10 @@
 /**
- * Mimir API: anyone may call a launched agent, after paying the agent's own wallet in USDC on Hedera. The caller pays
- * first and sends `X-Mimir-Payment: hedera:<tx>:<secret>`; payment is read from the chain, never from what the caller
+ * Mimir API: anyone may call a launched agent, after paying the agent's own wallet in USDC on X Layer. The caller pays
+ * first and sends `X-Mimir-Payment: xlayer:<tx>:<secret>`; payment is read from the chain, never from what the caller
  * claims, and each tx buys one call (convex/agentApiDb.ts claim). Pure, so the checks run in tests.
  *
  * Payments go through contracts/MimirAgentPay.sol (AGENT_PAY_ADDRESS; unset = no offer). USDC (the HTS token's ERC-20
- * facade, 6 dp) goes from the payer straight to the agent's Hedera wallet and the contract emits Paid(callId, agent,
+ * facade, 6 dp) goes from the payer straight to the agent's X Layer wallet and the contract emits Paid(callId, agent,
  * payer, amount). The quote carries a fresh `secret` and `callId = keccak256(secret)`; the payer pays that callId and sends
  * `<chain>:<tx>:<secret>`. Only Paid events whose callId hashes from the secret count, and the secret never touches the
  * chain, so a public tx hash buys nothing for anyone else (commit-reveal). The contract keeps call ids per
@@ -14,7 +14,7 @@
  */
 import { getAddress, isAddress, keccak256, toHex, type Hash, type PublicClient } from "viem";
 
-export type PayChain = "hedera";
+export type PayChain = "xlayer";
 export const PAY_HEADER = "x-mimir-payment";
 /** A payment older than this does not buy a call (an old funding transfer to the wallet is not a payment). */
 export const PAY_MAX_AGE_MS = 60 * 60_000;
@@ -27,7 +27,7 @@ const paymentContract = (raw: string | undefined): `0x${string}` | null => {
   const v = raw?.trim();
   return v && isAddress(v) && !/^0x0{40}$/.test(v) ? getAddress(v) : null;
 };
-/** MimirAgentPay on Hedera; unset disables offers AND redemption. */
+/** MimirAgentPay on X Layer; unset disables offers AND redemption. */
 export const agentPay = (raw = process.env.AGENT_PAY_ADDRESS) => paymentContract(raw);
 
 export const callPriceUsd = (raw = process.env.AGENT_API_PRICE_USD): number => {
@@ -63,14 +63,14 @@ export function newAgentCall(): { secret: string; callId: string } {
 export function quote(usd: number, wallet: string | null, payment: PaymentQuote | null = null): Offer[] {
   if (!wallet || !payment) return [];
   const units = priceUnits(usd);
-  return [{ chain: "hedera", asset: "USDC", amount: human(units, 6), units: units.toString(), decimals: 6, payTo: payment.contract, agent: wallet, callId: payment.callId, secret: payment.secret }];
+  return [{ chain: "xlayer", asset: "USDC", amount: human(units, 6), units: units.toString(), decimals: 6, payTo: payment.contract, agent: wallet, callId: payment.callId, secret: payment.secret }];
 }
 
 export const minUnits = (usd: number) => (priceUnits(usd) * SLACK_BPS) / 10_000n;
 
-/** `hedera:<tx>:<secret>` (the quote's secret, 32 bytes hex). */
+/** `xlayer:<tx>:<secret>` (the quote's secret, 32 bytes hex). */
 export function parsePayment(raw: string | null): { chain: PayChain; tx: string; secret: string } | null {
-  const m = /^(hedera):([^\s:]+)(?::(\S+))?$/.exec(raw?.trim() ?? "");
+  const m = /^(xlayer):([^\s:]+)(?::(\S+))?$/.exec(raw?.trim() ?? "");
   if (!m) return null;
   const chain = m[1] as PayChain;
   const tx = m[2];

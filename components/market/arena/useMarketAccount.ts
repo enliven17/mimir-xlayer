@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The connected wallet as a market account on Hedera: the session that sends market calls from it, its USDC there in
- * index units (18 dp, lib/chains/amounts.ts; null = not known yet), its HBAR for gas, and its entry fee as MimirFees has
- * it (0.5% by default). `sendAction` runs lib/chains/send.ts: the exact approve before a pull, the no-HBAR check.
+ * The connected wallet as a market account on X Layer: the session that sends market calls from it, its USDC there in
+ * index units (18 dp, lib/chains/amounts.ts; null = not known yet), its OKB for gas, and its entry fee as MimirFees has
+ * it (0.5% by default). `sendAction` runs lib/chains/send.ts: the exact approve before a pull, the no-OKB check.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 

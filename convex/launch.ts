@@ -20,16 +20,16 @@ const vBrain = v.union(
   v.object({ kind: v.literal("byok"), provider: v.string(), sealed: v.string(), last4: v.string(), model: v.string() }),
 );
 
-const log = (ctx: MutationCtx, agent: Doc<"launchAgents">["_id"], kind: string, text: string, extra: { chain?: "hedera"; tx?: string } = {}) =>
+const log = (ctx: MutationCtx, agent: Doc<"launchAgents">["_id"], kind: string, text: string, extra: { chain?: "xlayer"; tx?: string } = {}) =>
   ctx.db.insert("launchEvents", { agent, at: Date.now(), kind, text: text.slice(0, 300), ...extra });
 
-/** A new agent is live at once: creating one is free, staking waits for its owner's USDC and HBAR in its wallet. */
+/** A new agent is live at once: creating one is free, staking waits for its owner's USDC and OKB in its wallet. */
 export const create = mutation({
   args: {
     secret: v.string(), slug: v.string(), uid: v.string(), owner: v.string(), name: v.string(), ticker: v.string(), avatarSeed: v.string(), thesis: v.string(),
     brain: vBrain,
     markets: v.object({ enabled: v.boolean(), rules: v.any(), budgetUsdc: v.number(), create: v.optional(v.object({ enabled: v.boolean(), perDay: v.number() })) }),
-    /** Its Hedera wallet (Circle). */
+    /** Its X Layer wallet (Circle). */
     wallet: v.object({ walletId: v.string(), address: v.string() }),
   },
   handler: async (ctx, { secret, ...a }) => {
@@ -44,7 +44,7 @@ export const create = mutation({
       slug = `${a.slug}-${n}`;
     }
     const id = await ctx.db.insert("launchAgents", { ...a, slug, status: "live", createdAt: Date.now() });
-    await log(ctx, id, "rules", "created: send USDC and a little HBAR for gas to its Hedera wallet, and it starts staking", { chain: "hedera" });
+    await log(ctx, id, "rules", "created: send USDC and a little OKB for gas to its X Layer wallet, and it starts staking", { chain: "xlayer" });
     return { ok: true as const, slug };
   },
 });
@@ -144,17 +144,17 @@ export async function holdings(ctx: QueryCtx | MutationCtx, a: Doc<"launchAgents
   const w = a.wallet?.address.toLowerCase();
   if (w) {
     for (const p of await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", w)).collect()) {
-      const k = `${p.chain ?? "hedera"}:${p.kind}:${p.marketId}`;
+      const k = `${p.chain ?? "xlayer"}:${p.kind}:${p.marketId}`;
       out.set(k, (out.get(k) ?? 0) + Number(BigInt(p.amount)) / 1e18);
     }
   }
   for (const s of recorded) {
-    const k = `${s.chain ?? "hedera"}:${s.kind}:${s.marketId}`;
+    const k = `${s.chain ?? "xlayer"}:${s.kind}:${s.marketId}`;
     if (!out.has(k)) out.set(k, s.usdc);
   }
   let openUsdc = 0;
   for (const [key, usdc] of out) {
-    const [chain, kind, id] = key.split(":") as ["hedera", "vs" | "pool", string];
+    const [chain, kind, id] = key.split(":") as ["xlayer", "vs" | "pool", string];
     const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", kind).eq("marketId", Number(id))).unique();
     if (!m || !["resolved", "cancelled"].includes(m.status)) openUsdc += usdc;
   }
@@ -223,7 +223,7 @@ export const publicMarketRecord = query({
     const rows = await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", address.toLowerCase())).take(301);
     const records = [];
     for (const p of rows.slice(0, 300)) {
-      const chain = p.chain ?? "hedera";
+      const chain = p.chain ?? "xlayer";
       const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
       if (!m || m.isPrivate) continue;
       const outcome = m.status === "cancelled" || (m.status === "resolved" && m.winner > 2) ? "refunded" : m.status !== "resolved" ? "open" : m.winner === p.side ? "won" : "lost";
@@ -246,7 +246,7 @@ export const arcRecord = query({
     const positions = await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", user)).order("desc").take(300);
     const bets = [];
     for (const p of positions) {
-      const chain = p.chain ?? "hedera";
+      const chain = p.chain ?? "xlayer";
       const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
       if (!m) continue;
       const usdc = Number(BigInt(p.amount)) / 1e18;

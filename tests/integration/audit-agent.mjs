@@ -61,7 +61,7 @@ async function exercise(id, native) {
     await pub.request({ method: "evm_setNextBlockTimestamp", params: [deadline + 1] });await pub.request({ method: "evm_mine", params: [] });
     await write(oracle, vs, "resolveClaimWithCutoff", [1n, 1, "wrong Yes proposal", 95, `0x${"0".repeat(64)}`, 0n]);
     await write(oracle, pool, "resolve", [1n, 1, "wrong Yes proposal", `0x${"0".repeat(64)}`]);
-    const cfg = marketChains({ hedera: { mimirV3: vs.address, mimirPool: pool.address, usdc: token?.address } }).chains.hedera;
+    const cfg = marketChains({ xlayer: { mimirV3: vs.address, mimirPool: pool.address, usdc: token?.address } }).chains.xlayer;
     cfg.contracts.fromBlock = vs.block;
     const statePath = join(root, "state.json");const state = await readAuditState(statePath, `fixture:${id}`);
     await discoverAuditJobs(cfg, pub, state);assert.equal(Object.keys(state.jobs).length, 2);

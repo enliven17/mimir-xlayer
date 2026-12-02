@@ -27,7 +27,7 @@ export interface RosterPersona {
   bio: string;
   archetype: string;
   track: Track;
-  /** The Hedera wallet it stakes from (Circle developer-controlled, signing only). */
+  /** The X Layer wallet it stakes from (Circle developer-controlled, signing only). */
   address?: string;
   /** Its agent page ticker (lib/launch/council.json). */
   ticker?: string;

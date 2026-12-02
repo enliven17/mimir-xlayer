@@ -22,7 +22,7 @@ function convex(): ConvexHttpClient | null {
   return client;
 }
 
-/** Every position an Hedera account holds, each with its market. */
+/** Every position an X Layer account holds, each with its market. */
 export async function arcPositions(arcAccount: string) {
   const c = convex();
   if (OFF) return [];
@@ -30,7 +30,7 @@ export async function arcPositions(arcAccount: string) {
   return c.query(api.markets.positionsOf, { user: arcAccount });
 }
 
-/** VS markets the given Hedera addresses challenged, in the given statuses, each with its positions. */
+/** VS markets the given X Layer addresses challenged, in the given statuses, each with its positions. */
 export async function arcChallengedBy(wallets: string[], statuses: string[], limit: number) {
   const c = convex();
   if (OFF) return [];
@@ -38,7 +38,7 @@ export async function arcChallengedBy(wallets: string[], statuses: string[], lim
   return c.query(api.views.challengedBy, { wallets: wallets.map((w) => w.toLowerCase()), statuses, limit });
 }
 
-/** The council's Hedera wallets (slug → address), from the Convex view. */
+/** The council's X Layer wallets (slug → address), from the Convex view. */
 export async function arcCouncilWallets(): Promise<Map<string, string>> {
   const c = convex();
   if (!c) return new Map();
@@ -61,7 +61,7 @@ export async function arcMarketList(kind?: "vs" | "pool", chain?: MarketChainId)
 }
 
 /** One market with its positions, events and verdict. */
-export async function arcMarketDetail(kind: "vs" | "pool", marketId: number, chain: MarketChainId = "hedera") {
+export async function arcMarketDetail(kind: "vs" | "pool", marketId: number, chain: MarketChainId = "xlayer") {
   const c = convex();
   if (!c) return chainMarketDetail(kind, marketId, chain);
   return c.query(api.markets.market, { chain, kind, marketId }).catch(() => chainMarketDetail(kind, marketId, chain));

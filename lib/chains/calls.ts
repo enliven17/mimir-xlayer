@@ -1,5 +1,5 @@
 /**
- * Market transactions on Hedera: what a wallet (the user's, an agent operator's, a Circle wallet) sends to create,
+ * Market transactions on X Layer: what a wallet (the user's, an agent operator's, a Circle wallet) sends to create,
  * stake, dispute, cancel, claim or withdraw. Pure and isomorphic. Amounts come in index units (18 dp,
  * lib/chains/amounts.ts) and go out in USDC's 6 dp, exactly (a sub-unit amount throws).
  *
@@ -172,7 +172,7 @@ export function actionCalls(chain: MarketChain, a: MarketAction, allowanceWei: b
 
 /**
  * Mimir's own agents (house creator, council, News Trader) approve a standing allowance once instead of the exact pull
- * every time: an approve of the HTS token facade costs about a million gas on Hedera, more than the stake itself. The
+ * every time: an approve of the HTS token facade costs about a million gas on X Layer, more than the stake itself. The
  * spender is only ever Mimir's own market contract. Users keep exact approvals (actionCalls).
  */
 export const STANDING_ALLOWANCE_WEI = 1_000_000n * 10n ** 18n;

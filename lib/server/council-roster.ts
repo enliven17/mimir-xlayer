@@ -1,6 +1,6 @@
 /**
- * Server-side council roster: each persona with its Hedera council wallet (lib/launch/council.json), so on-chain stakes
- * map back to a persona. Public addresses only; the Circle wallet ids live in HEDERA_COUNCIL_WALLETS on the backend.
+ * Server-side council roster: each persona with its X Layer council wallet (lib/launch/council.json), so on-chain stakes
+ * map back to a persona. Public addresses only; the Circle wallet ids live in COUNCIL_WALLETS on the backend.
  */
 import { COUNCIL_PERSONAS, trackOf, type CouncilTrack } from "@/agents/council/personas";
 import { COUNCIL_AGENTS } from "@/lib/launch/council-view";
@@ -12,12 +12,12 @@ export interface RosterEntry {
   bio: string;
   archetype: string;
   track: CouncilTrack;
-  /** Its Hedera wallet (lowercase), or "" when it has none yet. */
+  /** Its X Layer wallet (lowercase), or "" when it has none yet. */
   address: string;
   categoryFilter?: string[];
 }
 
-/** Pure roster builder: `wallet` maps a slug to its Hedera wallet. */
+/** Pure roster builder: `wallet` maps a slug to its X Layer wallet. */
 export function buildRoster(wallet: (slug: string) => string | null | undefined): RosterEntry[] {
   return COUNCIL_PERSONAS.map((p) => ({
     slug: p.slug,
@@ -37,7 +37,7 @@ export function councilRoster(): RosterEntry[] {
   return (cached ??= buildRoster((slug) => (Object.hasOwn(COUNCIL_AGENTS, slug) ? COUNCIL_AGENTS[slug].wallet : null)));
 }
 
-/** Hedera address (lowercase) → persona, for labelling on-chain stakers. */
+/** X Layer address (lowercase) → persona, for labelling on-chain stakers. */
 export function personaByAddress(): Record<string, RosterEntry> {
   const map: Record<string, RosterEntry> = {};
   for (const e of councilRoster()) if (e.address) map[e.address] = e;

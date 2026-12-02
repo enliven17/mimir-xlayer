@@ -9,12 +9,12 @@
  *
  *   {}                                   gated instructions: copy[] and skipped[]
  *   { prepare: { permissionId, claimId } }  re-gates that one copy and returns
- *                                          the unsigned Hedera challenge transaction
+ *                                          the unsigned X Layer challenge transaction
  *   { report: { permissionId, claimId, executed, signature?, skipReason? } }
  *                                          records the outcome in the ledger
  *
  * Nothing is staked here and no key is held: the agent signs and submits with
- * its Hedera operator key. An executed report is checked against the Hedera index
+ * its X Layer operator key. An executed report is checked against the X Layer index
  * and recorded at the operator's actual stake, so the ledger the caps
  * are derived from cannot be talked down.
  */
@@ -151,8 +151,8 @@ async function handlePrepare(agent: AgentRecord, permissions: CopyPermission[], 
   }
 
   // Re-gated at prepare time: the list a moment ago is advice, this is the decision.
-  if (!onArc()) return fail(503, "chain_unavailable", "Hedera markets are not configured on this deployment");
-  if (!agent.arcOperator) return fail(409, "no_arc_operator", "set an Hedera operator first (setArcOperator): copies are sent from it");
+  if (!onArc()) return fail(503, "chain_unavailable", "X Layer markets are not configured on this deployment");
+  if (!agent.arcOperator) return fail(409, "no_arc_operator", "set an X Layer operator first (setArcOperator): copies are sent from it");
   const instructions = await buildCopyInstructions([permission], executorAddress(agent));
   const instruction = instructions.find((i) => i.claimId === t.claimId);
   if (!instruction) {
@@ -224,7 +224,7 @@ async function handlePrepare(agent: AgentRecord, permissions: CopyPermission[], 
     signer: agent.arcOperator,
     referrer,
     transactions: calls.map((c, i) => ({ chainId: chain.chainId, to: c.to, data: c.data, value: "0", description: calls.length > 1 && i === 0 ? `approve ${STAKE_TOKEN} for exactly this stake` : `copy: challenge VS #${t.claimId}` })),
-    submit: "Sign each transaction with the operator key, send them to Hedera in order (an approve comes first when the allowance is short), then report the last tx hash.",
+    submit: "Sign each transaction with the operator key, send them to X Layer in order (an approve comes first when the allowance is short), then report the last tx hash.",
   });
 }
 
@@ -249,7 +249,7 @@ async function handleReport(agent: AgentRecord, permissions: CopyPermission[], r
 
   const signature = typeof r.signature === "string" ? r.signature.trim() : "";
   if (!onArc()) return fail(503, "chain_unavailable", "VS markets are not configured on this deployment");
-  if (signature && !/^0x[0-9a-fA-F]{64}$/.test(signature)) return fail(400, "bad_report", "signature must be the Hedera tx hash");
+  if (signature && !/^0x[0-9a-fA-F]{64}$/.test(signature)) return fail(400, "bad_report", "signature must be the X Layer tx hash");
   // The index is the source of truth for whether the copy landed and for how much.
   const legs = agent.arcOperator ? await arcPositions(agent.arcOperator).catch(() => []) : [];
   const leg = legs.find((p) => p.kind === "vs" && p.marketId === t.claimId && p.side === 2);
@@ -260,19 +260,19 @@ async function handleReport(agent: AgentRecord, permissions: CopyPermission[], r
   return json({ ok: true, recorded: { ...t, executed: true, stakeUsdc }, duplicate: !recorded });
 }
 
-/** Copies challenge VS markets: they run once MimirV3 is configured on Hedera. */
+/** Copies challenge VS markets: they run once MimirV3 is configured on X Layer. */
 function onArc(): boolean {
   return Boolean(marketChain().contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);
 }
 
-/** Where the executing agent stakes from: its Hedera operator. */
+/** Where the executing agent stakes from: its X Layer operator. */
 function executorAddress(agent: AgentRecord): string {
   return (agent.arcOperator ?? "").toLowerCase();
 }
 
 /**
- * Who earns the 1% referrer share of a winning copy: the copied agent's owner (their bound Hedera account, else the
- * agent's Hedera operator). House personas have no owner to pay, so their copies carry no referrer and no copy fee.
+ * Who earns the 1% referrer share of a winning copy: the copied agent's owner (their bound X Layer account, else the
+ * agent's X Layer operator). House personas have no owner to pay, so their copies carry no referrer and no copy fee.
  */
 async function copyReferrer(signalAgentId: string): Promise<`0x${string}`> {
   const signal = await getAgent(signalAgentId).catch(() => null);

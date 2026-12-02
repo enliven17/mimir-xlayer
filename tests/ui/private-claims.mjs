@@ -37,7 +37,7 @@ const mocks = {
   "components/ui/Modal": `import React from 'react';export default function Modal(p){return p.open?React.createElement('div',{role:'dialog','aria-label':p.title},p.children):null}`,
   "components/market/NetworkLogos": `import React from 'react';export const ChainPicker=p=>React.createElement('div',null,p.chains.map(id=>React.createElement('button',{key:id,onClick:()=>p.onChange(id)},id)));`,
   "components/market/arena/AccountGate": `export default function Gate(p){return p.children}`,
-  "components/market/arena/useMarketAccount": `import {useEffect,useState} from 'react';export function useMarketAccount(chain='hedera'){const [,bump]=useState(0);useEffect(()=>{const f=()=>bump(n=>n+1);window.H.listeners.add(f);return()=>window.H.listeners.delete(f)},[]);return window.H.account(chain)}`,
+  "components/market/arena/useMarketAccount": `import {useEffect,useState} from 'react';export function useMarketAccount(chain='xlayer'){const [,bump]=useState(0);useEffect(()=>{const f=()=>bump(n=>n+1);window.H.listeners.add(f);return()=>window.H.listeners.delete(f)},[]);return window.H.account(chain)}`,
   "lib/chains/client": `export const ERC20_ABI=[];export const chainPublicClient=c=>({readContract:a=>window.H.read(c.id,a),getTransactionReceipt:async()=>{if(window.H.failReceipt)throw Error('receipt unavailable');return {logs:window.H.logs[window.H.actions.at(-1)?.market?.kind??'vs']}}});`,
   "lib/chains/registry": `export const MARKET_CHAINS=window.H.registry;export const marketChain=id=>MARKET_CHAINS.chains[id];export const marketContract=(c,k)=>k==='vs'?c.contracts.mimirV3:c.contracts.mimirPool;export const explorerUrl=(c,k,v)=>'https://example.invalid/'+v;`,
 };
@@ -63,10 +63,10 @@ await build({ stdin: { contents: entry, loader: "tsx", resolveDir: repo }, outfi
   b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='absent'?`export default function Missing(){return null}`:mocks[args.path],resolveDir:repo,loader:'jsx'}));
 } }] });
 function fixture(mode, wallet) {
-  const h={mode,wallet,chain:'hedera',creator,alice,bob,actions:[],permissions:{},logs,route:null,readFailure:false,holdReads:false,pending:[],failSend:false};
+  const h={mode,wallet,chain:'xlayer',creator,alice,bob,actions:[],permissions:{},logs,route:null,readFailure:false,holdReads:false,pending:[],failSend:false};
   return `window.H=${JSON.stringify(h)};
   H.listeners=new Set();H.notify=()=>H.listeners.forEach(f=>f());H.switchWallet=w=>{H.wallet=w;H.notify()};
-  H.registry={defaultChain:'hedera',enabled:['hedera'],chains:Object.fromEntries(['hedera'].map(id=>[id,{id,chainId:296,label:id,name:id,enabled:true,gas:{symbol:'HBAR',decimals:18},usdc:{kind:'erc20',decimals:6,permit:false,address:'${vs}'},contracts:{mimirV3:'${vs}',mimirPool:'${pool}',mimirFees:null,minStakeWei:10000000000000000n}}]))};
+  H.registry={defaultChain:'xlayer',enabled:['xlayer'],chains:Object.fromEntries(['xlayer'].map(id=>[id,{id,chainId:296,label:id,name:id,enabled:true,gas:{symbol:'OKB',decimals:18},usdc:{kind:'erc20',decimals:6,permit:false,address:'${vs}'},contracts:{mimirV3:'${vs}',mimirPool:'${pool}',mimirFees:null,minStakeWei:10000000000000000n}}]))};
   H.market={kind:'vs',marketId:45,creator:'${creator}',question:'Will this event happen?',category:'custom',status:'open',isPrivate:true,stakeA:'10000000000000000000',stakeB:'0',labelA:'Yes',labelB:'No',deadline:Math.floor(Date.now()/1000)+86400};
   H.inviteReads=0;H.read=async(chain,a)=>{if(a.functionName==='invited'){H.inviteReads++;if(H.readFailure)throw Error('legacy or unavailable');if(H.holdReads)return new Promise(r=>H.pending.push(r));if(a.address!=='${vs}')return false;return Boolean(H.permissions[chain+':'+a.args[0]+':'+a.args[1].toLowerCase()])}if(a.functionName==='paused')return false;return 0n};
   H.account=chain=>({chain,chainConfig:H.registry.chains[chain],address:H.wallet,session:{address:H.wallet},balance:100000000000000000000n,gas:1000000000000000000n,entryBps:0,reload:async()=>{},sendAction:async a=>{H.actions.push(a);if(H.failSend)throw Object.assign(Error('User rejected'),{code:4001});if(a.type==='invite')a.accounts.forEach(w=>H.permissions[chain+':'+a.marketId+':'+w.toLowerCase()]=a.allowed);return{txHash:'0x01',txHashes:['0x01']}}});`;
@@ -158,7 +158,7 @@ try {
     for(const context of ['claim','contract']) {
       await go('stake','alice');await page.evaluate(()=>{H.holdReads=true;window.dispatchEvent(new Event('focus'))});
       await page.waitForFunction(()=>H.pending.length>0);
-      await page.evaluate(context=>{H.holdReads=false;if(context==='claim')H.market.marketId=46;if(context==='contract')H.registry.chains.hedera={...H.registry.chains.hedera,contracts:{...H.registry.chains.hedera.contracts,mimirV3:H.bob}};H.notify()},context);
+      await page.evaluate(context=>{H.holdReads=false;if(context==='claim')H.market.marketId=46;if(context==='contract')H.registry.chains.xlayer={...H.registry.chains.xlayer,contracts:{...H.registry.chains.xlayer.contracts,mimirV3:H.bob}};H.notify()},context);
       await expectVisible(page.getByText(/has not approved this wallet/i));
       await page.evaluate(()=>H.pending.splice(0).forEach(r=>r(true)));
       assert.equal(await page.getByRole('button',{name:/Challenge with/}).isDisabled(),true);

@@ -86,7 +86,7 @@ export default function AgentRegisterClient() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Registered | null>(null);
   const [copied, setCopied] = useState(false);
-  // The EVM address the agent signs its Hedera transactions with (optional now).
+  // The EVM address the agent signs its X Layer transactions with (optional now).
   const onChain = arenaEnabled;
   const [arcOperator, setArcOperator] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -347,7 +347,7 @@ export default function AgentRegisterClient() {
               <input
                 value={arcOperator}
                 onChange={(e) => setArcOperator(e.target.value)}
-                placeholder="0x… the EVM address your agent signs its Hedera transactions with"
+                placeholder="0x… the EVM address your agent signs its X Layer transactions with"
                 spellCheck={false}
                 className="rounded-xl bg-ink-deep px-3 py-2.5 font-mono text-[13px] text-cream outline-none focus-visible:shadow-[inset_0_0_0_1px_rgb(255_81_72/.7)]"
               />

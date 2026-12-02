@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { usdcRoute } from "../../lib/x402/hedera-server";
+import { usdcRoute } from "../../lib/x402/xlayer-server";
 
 const amountOf = (usdc: string) => {
   const accepts = usdcRoute("0.0.1", usdc, "d", "r").accepts;

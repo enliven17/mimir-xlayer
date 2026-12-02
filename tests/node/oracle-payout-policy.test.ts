@@ -6,7 +6,7 @@ import { sealBundle, type VerdictBundle } from "../../lib/verdict-bundle";
 
 const bundle = (resolutionUrl: string, extra: Partial<VerdictBundle> = {}): VerdictBundle => ({
   version: 1,
-  program: "hedera",
+  program: "xlayer",
   claimId: 1,
   decidedAt: 1,
   claim: { question: "q", creatorPosition: "a", counterPosition: "b", resolutionUrl, category: "x", deadline: 1 },

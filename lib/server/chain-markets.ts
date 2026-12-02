@@ -19,7 +19,7 @@ const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
 let cache: { at: number; rows: Row[] } | null = null;
 
 async function readChain(c: MarketChain): Promise<Row[]> {
-  // Multicall3 (same address on Hedera): a few RPC requests instead of six per market, which public RPCs throttle.
+  // Multicall3 (same address on X Layer): a few RPC requests instead of six per market, which public RPCs throttle.
   const chain = { ...viemChainOf(c), contracts: { multicall3: { address: MULTICALL3 } } };
   const client = createPublicClient({ chain, transport: chainTransport(c), batch: { multicall: { batchSize: 4096 } } }) as unknown as Client;
   const { mimirV3, mimirPool } = c.contracts;

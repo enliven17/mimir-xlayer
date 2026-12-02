@@ -5,7 +5,7 @@
  * signals to mirror and the legs behind disclosures.
  *
  * Following is a wallet signature (EIP-191) over `followMessage` (with signedAt, so it cannot be replayed). Mirroring
- * asks the API for one Hedera stake call, checks it, and sends it from the follower's wallet. Mimir never signs for the
+ * asks the API for one X Layer stake call, checks it, and sends it from the follower's wallet. Mimir never signs for the
  * follower and never holds funds.
  *
  * The curve is an inline SVG sparkline rather than a chart library for one
@@ -91,8 +91,8 @@ function memberSeed(m: Pick<Member, "agentId" | "kind" | "wallet">): string {
 export default function BasketDetailClient({ basketId }: { basketId: string }) {
   const t = useTranslations("baskets");
   const { address, connected, signMessage } = useMimirWallet();
-  // The follower's Hedera account: copies are staked from it.
-  const account = useMarketAccount("hedera");
+  // The follower's X Layer account: copies are staked from it.
+  const account = useMarketAccount("xlayer");
   const follower = address ?? null;
 
   const [data, setData] = useState<BasketDetail | null>(null);
@@ -233,7 +233,7 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
         await mirrorOnArc(signal);
         return;
       }
-      throw new Error("Copies need Hedera markets, which are not configured on this site.");
+      throw new Error("Copies need X Layer markets, which are not configured on this site.");
     } catch (err) {
       setError(err instanceof Error ? err.message : t("failed"));
     } finally {

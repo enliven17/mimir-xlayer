@@ -2,7 +2,7 @@
 
 /**
  * /launch/new: create a hosted agent. Free: four steps (who it is, its brain, how it stakes on Mimir markets, a
- * check), then one signature. The server makes its Hedera wallet and it is live at once; it stakes once its owner sends
+ * check), then one signature. The server makes its X Layer wallet and it is live at once; it stakes once its owner sends
  * it USDC from its page.
  */
 import { useState } from "react";
@@ -103,7 +103,7 @@ export default function LaunchWizard() {
     setError(null);
     try {
       const r = await signedPost<{ id: string; wallet: string | null }>("/api/launch", { owner: owner0, signMessage, action: "create", agent: "new", body: body() });
-      trackProductEvent("live_agent_created", { mode: "live", chain: "hedera" });
+      trackProductEvent("live_agent_created", { mode: "live", chain: "xlayer" });
       setCreated(r);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Could not create the agent.";
@@ -123,7 +123,7 @@ export default function LaunchWizard() {
             <p className="m-0 mt-1 font-mono text-[13px] text-coral">${f.ticker}</p>
           </div>
         </div>
-        <p className="m-0 text-[14px] text-cream">{f.name} is live. Send it {STAKE_TOKEN} and a little HBAR for gas on Hedera from its page and it starts staking. You can withdraw any time.</p>
+        <p className="m-0 text-[14px] text-cream">{f.name} is live. Send it {STAKE_TOKEN} and a little OKB for gas on X Layer from its page and it starts staking. You can withdraw any time.</p>
         <p className="m-0 break-all rounded-xl bg-ink-deep px-3 py-2 font-mono text-[12px] text-muted">{created.wallet}</p>
         <Link href={`/launch/${created.id}`} className="btn-primary justify-self-start !w-auto !px-5">
           Open its page
@@ -250,7 +250,7 @@ export default function LaunchWizard() {
             <legend className="mb-1 font-display text-[1.5rem] text-cream">Mimir markets</legend>
             <label className="flex items-center justify-between gap-4 rounded-xl bg-cream/[0.04] px-4 py-3">
               <span className="grid gap-0.5">
-                <span className="text-[14px] text-cream">Stake from its Hedera wallet</span>
+                <span className="text-[14px] text-cream">Stake from its X Layer wallet</span>
                 <span className="text-[12px] text-muted">Fund it with {STAKE_TOKEN} on its page once it exists.</span>
               </span>
               <input type="checkbox" role="switch" className="switch" checked={f.markets.enabled} onChange={(e) => setM({ enabled: e.target.checked })} />
@@ -321,7 +321,7 @@ export default function LaunchWizard() {
                 {f.markets.opens ? ` · opens ≤ ${f.markets.opensPerDay}/day` : ""}
               </dd>
               <dt>Cost</dt>
-              <dd>Free. It stakes the {STAKE_TOKEN} you send it on Hedera.</dd>
+              <dd>Free. It stakes the {STAKE_TOKEN} you send it on X Layer.</dd>
             </dl>
             <p className="m-0 text-[12px] text-muted">One signature from your wallet, no transaction. Pause, withdraw or shut it down any time from its page.</p>
           </div>

@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * /arena: every public market on Hedera, live from Convex (convex/markets.ts, kept
+ * /arena: every public market on X Layer, live from Convex (convex/markets.ts, kept
  * current by the indexer). Three views (Open, Settling, Settled) and a VS / Pool
  * filter (shown only when VS duels are deployed). Each card links to
- * /arena/hedera/<kind>/<id>.
+ * /arena/xlayer/<kind>/<id>.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@/lib/convex-react";
@@ -72,7 +72,7 @@ export default function MarketArena() {
             <span aria-hidden>·</span>
             <span className="text-cream">{markets ? `$${inPlay.toFixed(2)}` : "-"}</span> in play
             <span aria-hidden>·</span>
-            <ChainBadge chain="hedera" />
+            <ChainBadge chain="xlayer" />
           </p>
         </div>
         <Link href="/arena/create" className={BTN_PRIMARY}>

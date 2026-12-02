@@ -36,16 +36,16 @@ const body = (over: Record<string, unknown> = {}) => CreateBody.parse({
   name: "Njord", ticker: "NJORD", thesis: "Back the favourite.",
   brain: { kind: "mimir" }, markets: { enabled: true }, ...over,
 });
-const wallets = { hedera: async () => ({ id: "c1", address: "0x00000000000000000000000000000000000000ab" }) };
+const wallets = { xlayer: async () => ({ id: "c1", address: "0x00000000000000000000000000000000000000ab" }) };
 
 test("create: a wallet that cannot be made never stores an unusable agent", async () => {
   const f = fakeCx();
-  const r = await create(f.cx, { wallets: { hedera: async () => { throw new Error("Circle unavailable"); } }, checkKey: async () => "ok" }, OWNER, body());
+  const r = await create(f.cx, { wallets: { xlayer: async () => { throw new Error("Circle unavailable"); } }, checkKey: async () => "ok" }, OWNER, body());
   assert.equal(r.ok, false);
   assert.deepEqual(f.calls, []);
 });
 
-test("create: free and live at once, with its Hedera wallet; no funding step", async () => {
+test("create: free and live at once, with its X Layer wallet; no funding step", async () => {
   const f = fakeCx();
   const r = await create(f.cx, { wallets, checkKey: async () => "ok" as const }, OWNER, body());
   assert.ok(r.ok);
@@ -60,7 +60,7 @@ test("create: free and live at once, with its Hedera wallet; no funding step", a
 
 test("create: a BYOK key is checked, then sealed to the agent's uid; a dead key makes no wallet", async () => {
   let made = 0;
-  const w = { hedera: async () => (made++, { id: "w", address: "0xa" }) };
+  const w = { xlayer: async () => (made++, { id: "w", address: "0xa" }) };
   const byok = { brain: { kind: "byok", provider: "openai", apiKey: "sk-test-1234567890abcdef" } }; // gitleaks:allow -- deterministic test fixture
   const bad = await create(fakeCx().cx, { wallets: w, checkKey: async () => "bad-key" as const }, OWNER, body(byok));
   assert.equal(bad.ok, false);
@@ -81,7 +81,7 @@ test("body: nothing turned on is refused; old token and funding fields are ignor
 
 test("create: a council persona's ticker is refused before anything is made", async () => {
   let made = 0;
-  const r = await create(fakeCx().cx, { wallets: { hedera: async () => (made++, { id: "w", address: "0xa" }) }, checkKey: async () => "ok" as const }, OWNER, body({ ticker: "SOCRATES" }));
+  const r = await create(fakeCx().cx, { wallets: { xlayer: async () => (made++, { id: "w", address: "0xa" }) }, checkKey: async () => "ok" as const }, OWNER, body({ ticker: "SOCRATES" }));
   assert.equal(r.ok, false);
   assert.equal(made, 0);
 });

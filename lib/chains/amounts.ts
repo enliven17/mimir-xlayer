@@ -1,6 +1,6 @@
 /**
  * The amount convention (lib/chains/registry.ts): off chain, every USDC amount is an 18-dp integer ("index units",
- * wei-like, a decimal string in Convex). On chain, Hedera's USDC (an HTS token through its ERC-20 facade) has 6 dp.
+ * wei-like, a decimal string in Convex). On chain, X Layer's USDC (an HTS token through its ERC-20 facade) has 6 dp.
  *
  *   toIndexUnits     chain → index: exact (×1e12). The indexer applies it to every amount it reads.
  *   toChainUnits     index → chain: exact or it throws SubUnitAmountError. Every transaction builder uses it, so a

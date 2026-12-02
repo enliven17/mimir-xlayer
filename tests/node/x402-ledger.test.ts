@@ -41,6 +41,6 @@ test("the summary totals sales by seller and resource, and prices our own purcha
   assert.equal(s.recent[0].resource, "council-signal");
 });
 
-test("Hedera transaction ids become HashScan paths", () => {
+test("X Layer transaction ids become OKLink paths", () => {
   assert.equal(hashscanTx("0.0.7162784@1796134239.806000000", "testnet"), "https://hashscan.io/testnet/transaction/0.0.7162784-1796134239-806000000");
 });

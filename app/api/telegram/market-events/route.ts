@@ -1,6 +1,6 @@
 /**
  * POST /api/telegram/market-events: the Convex indexer (convex/indexer.ts) posts
- * what changed on any market chain (Hedera); this route turns it into Telegram messages:
+ * what changed on any market chain (X Layer); this route turns it into Telegram messages:
  *   new        a market opened → every chat that wants new markets
  *   proposed   the oracle proposed a result → each participant's linked chats
  *   resolved   settled (won / lost / refunded) → each participant's linked chats
@@ -21,8 +21,8 @@ export const maxDuration = 60;
 
 interface ArcEvent {
   type: "new" | "proposed" | "resolved" | "cancelled";
-  /** Always "hedera". */
-  chain?: "hedera";
+  /** Always "xlayer". */
+  chain?: "xlayer";
   kind: "vs" | "pool";
   marketId: number;
   question: string;
@@ -37,7 +37,7 @@ interface ArcEvent {
   winner: number;
   summary: string;
   disputableUntil: number;
-  /** Hedera account → the side it holds (1 or 2). */
+  /** X Layer account → the side it holds (1 or 2). */
   holders: Array<{ user: string; side: number }>;
 }
 
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
   const { events } = (await req.json().catch(() => ({ events: [] }))) as { events?: ArcEvent[] };
   let sent = 0;
   for (const e of (events ?? []).slice(0, 50)) {
-    const chain = "hedera" as const;
+    const chain = "xlayer" as const;
     const url = arcMarketUrl(e.kind, e.marketId, chain);
     if (e.type === "new") {
       await broadcastArcMarket({ question: e.question, stakeA: e.stakeA, deadline: e.deadline, url, card: cardUrl("new", e.kind, e.marketId, undefined, undefined, chain) });

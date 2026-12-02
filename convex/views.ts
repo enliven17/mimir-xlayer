@@ -1,6 +1,6 @@
 import { assertMarketDeployment } from "./marketDeploymentGuard";
 // Read-only views for the market UI that span tables: the council roster (each persona's wallets, record and recent
-// stakes) and the oracle's totals. Wallet addresses come from HEDERA_COUNCIL_WALLETS (public addresses, no secrets).
+// stakes) and the oracle's totals. Wallet addresses come from COUNCIL_WALLETS (public addresses, no secrets).
 import { privateKeyToAccount } from "viem/accounts";
 import { v } from "convex/values";
 import { query } from "./_generated/server";
@@ -9,12 +9,12 @@ import { serverMarketChains } from "../lib/chains/registry";
 
 const VERDICT_COUNT_CAP = 5000;
 
-/** Every persona with a Hedera wallet: its address, record on settled markets, money at risk, last stakes. */
+/** Every persona with a X Layer wallet: its address, record on settled markets, money at risk, last stakes. */
 export const council = query({
   args: {},
   handler: async (ctx) => {
     await assertMarketDeployment(ctx);
-    const out: Array<{ slug: string; address: string; stakes: number; won: number; lost: number; atRisk: string; recentBets: Array<{ chain: "hedera"; kind: "vs" | "pool"; marketId: number; amount: string; question: string; createdAt: number }> }> = [];
+    const out: Array<{ slug: string; address: string; stakes: number; won: number; lost: number; atRisk: string; recentBets: Array<{ chain: "xlayer"; kind: "vs" | "pool"; marketId: number; amount: string; question: string; createdAt: number }> }> = [];
     const { enabled } = serverMarketChains();
     if (!enabled.length) return out;
     for (const [slug, w] of Object.entries(councilWallets())) {
@@ -26,7 +26,7 @@ export const council = query({
       let atRisk = 0n;
       const bets = [];
       for (const p of positions) {
-        const chain = p.chain ?? "hedera";
+        const chain = p.chain ?? "xlayer";
         if (!enabled.includes(chain)) continue;
         const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
         if (!m) continue;
@@ -53,15 +53,15 @@ export const oracle = query({
     const address = key ? privateKeyToAccount(key).address : null;
     // Bounded count: past VERDICT_COUNT_CAP the page shows "N+".
     const enabled = serverMarketChains().enabled;
-    const verdicts = (await ctx.db.query("verdicts").take(VERDICT_COUNT_CAP)).filter((r) => enabled.includes(r.chain ?? "hedera"));
+    const verdicts = (await ctx.db.query("verdicts").take(VERDICT_COUNT_CAP)).filter((r) => enabled.includes(r.chain ?? "xlayer"));
     return { address, verdicts: verdicts.length, capped: verdicts.length >= VERDICT_COUNT_CAP };
   },
 });
 
 
 /**
- * VS markets where any of `wallets` (lowercase Hedera addresses) holds a challenger position, in `statuses`, with every
- * position: the Hedera side of baskets and copy trading (lib/server/market-baskets.ts).
+ * VS markets where any of `wallets` (lowercase X Layer addresses) holds a challenger position, in `statuses`, with every
+ * position: the X Layer side of baskets and copy trading (lib/server/market-baskets.ts).
  */
 export const challengedBy = query({
   args: { wallets: v.array(v.string()), statuses: v.array(v.string()), limit: v.optional(v.number()) },
@@ -73,7 +73,7 @@ export const challengedBy = query({
     for (const w of wallets.slice(0, 50)) {
       const legs = await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", w.toLowerCase())).order("desc").take(400);
       for (const leg of legs) {
-        const chain = leg.chain ?? "hedera";
+        const chain = leg.chain ?? "xlayer";
         const key = `${chain}:${leg.marketId}`;
         if (leg.kind !== "vs" || leg.side !== 2 || seen.has(key)) continue;
         const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", "vs").eq("marketId", leg.marketId)).unique();
@@ -88,7 +88,7 @@ export const challengedBy = query({
   },
 });
 
-/** Total staked per Hedera address (gross of nothing: the net stakes the index holds), for the campaign board. */
+/** Total staked per X Layer address (gross of nothing: the net stakes the index holds), for the campaign board. */
 export const volumeByUser = query({
   args: {},
   handler: async (ctx) => {
@@ -97,7 +97,7 @@ export const volumeByUser = query({
     // Money that came straight back scores nothing: cancelled markets, and settled ones that refunded everyone (a draw,
     // unresolvable, a one-sided pool), so opening and cancelling markets cannot farm points.
     const refunded = new Set<string>();
-    const key = (r: { chain?: string; kind: string; marketId: number }) => `${r.chain ?? "hedera"}:${r.kind}:${r.marketId}`;
+    const key = (r: { chain?: string; kind: string; marketId: number }) => `${r.chain ?? "xlayer"}:${r.kind}:${r.marketId}`;
     for (const m of await ctx.db.query("markets").withIndex("by_status_deadline", (q) => q.eq("status", "cancelled")).take(5000)) refunded.add(key(m));
     for (const m of await ctx.db.query("markets").withIndex("by_status_deadline", (q) => q.eq("status", "resolved")).take(5000))
       if (m.winner !== 1 && m.winner !== 2) refunded.add(key(m));
@@ -121,17 +121,17 @@ export const stats = query({
   handler: async (ctx) => {
     await assertMarketDeployment(ctx);
     const enabled = serverMarketChains().enabled;
-    const rows = (await ctx.db.query("markets").order("desc").take(500)).filter((m) => !m.isPrivate && enabled.includes(m.chain ?? "hedera"));
+    const rows = (await ctx.db.query("markets").order("desc").take(500)).filter((m) => !m.isPrivate && enabled.includes(m.chain ?? "xlayer"));
     const claims = [];
     let openPool = 0n;
     let resolved = 0;
     for (const m of rows) {
-      const verdict = await ctx.db.query("verdicts").withIndex("by_market", (q) => q.eq("chain", m.chain ?? "hedera").eq("kind", m.kind).eq("marketId", m.marketId)).order("desc").first();
+      const verdict = await ctx.db.query("verdicts").withIndex("by_market", (q) => q.eq("chain", m.chain ?? "xlayer").eq("kind", m.kind).eq("marketId", m.marketId)).order("desc").first();
       const state = STATE[m.status as keyof typeof STATE] ?? 0;
       if (state <= 1) openPool += BigInt(m.stakeA) + BigInt(m.stakeB);
       if (state === 2) resolved++;
       claims.push({
-        id: m.marketId, chain: m.chain ?? "hedera", kind: m.kind, question: m.question, category: m.category,
+        id: m.marketId, chain: m.chain ?? "xlayer", kind: m.kind, question: m.question, category: m.category,
         creatorStake: usdcUnits(m.stakeA), totalChallengerStake: usdcUnits(m.stakeB),
         state, winnerSide: m.winner, confidence: verdict?.confidence ?? 0, createdAt: m.createdAt, deadline: m.deadline,
       });

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The owner's controls on an agent's page: fund its Hedera wallet from the connected wallet (USDC, plus a little HBAR
+ * The owner's controls on an agent's page: fund its X Layer wallet from the connected wallet (USDC, plus a little OKB
  * for gas: there is no gas station), withdraw it back, pause or resume, shut down.
  */
 import { useState } from "react";
@@ -82,19 +82,19 @@ export default function OwnerControls({ slug, owner, status, wallet }: { slug: s
           onSubmit={(e) => {
             e.preventDefault();
             const n = Number(gas);
-            if (!(n > 0 && n <= 1000)) return setNote("Enter an HBAR amount (a few cover many stakes).");
+            if (!(n > 0 && n <= 1000)) return setNote("Enter an OKB amount (a few cover many stakes).");
             void act(async () => {
               const tx = await sendEvmTransaction(cfg.chainId, { from: address, to: target, value: numberToHex(BigInt(Math.round(n * 1e8)) * 10_000_000_000n) });
               setGas("");
-              return `Sent ${n} HBAR for gas to its wallet (${tx.slice(0, 10)}…).`;
+              return `Sent ${n} OKB for gas to its wallet (${tx.slice(0, 10)}…).`;
             });
           }}
         >
           <label className="grid gap-1.5">
-            <span className="text-[13px] text-muted">Gas (HBAR on {cfg.label})</span>
-            <input className="input !w-32 font-mono" inputMode="decimal" placeholder="5" value={gas} onChange={(e) => setGas(e.target.value)} aria-label="HBAR to send for gas" />
+            <span className="text-[13px] text-muted">Gas (OKB on {cfg.label})</span>
+            <input className="input !w-32 font-mono" inputMode="decimal" placeholder="5" value={gas} onChange={(e) => setGas(e.target.value)} aria-label="OKB to send for gas" />
           </label>
-          <button type="submit" disabled={busy} className="btn-ghost !w-auto !px-5">Send HBAR</button>
+          <button type="submit" disabled={busy} className="btn-ghost !w-auto !px-5">Send OKB</button>
         </form>
       ) : null}
       <form
@@ -117,7 +117,7 @@ export default function OwnerControls({ slug, owner, status, wallet }: { slug: s
         <button type="submit" disabled={busy} className="btn-ghost !w-auto !px-5">Withdraw</button>
       </form>
       <p className="m-0 text-[12px] text-muted">
-        Withdrawals go to this wallet. Its gas is HBAR, which stays in its wallet.
+        Withdrawals go to this wallet. Its gas is OKB, which stays in its wallet.
       </p>
       {status !== "killed" ? (
         <div className="flex flex-wrap gap-3">

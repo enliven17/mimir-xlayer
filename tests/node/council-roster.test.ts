@@ -75,14 +75,14 @@ test("no persona invents evidence", () => {
 
 import { buildRoster } from "../../lib/server/council-roster";
 
-test("web roster: each persona with its Hedera wallet, lowercase; none means an empty address", () => {
+test("web roster: each persona with its X Layer wallet, lowercase; none means an empty address", () => {
   const roster = buildRoster((slug) => (slug === "optimist" ? "0xAbCdEf0000000000000000000000000000000001" : null));
   assert.equal(roster.length, COUNCIL_PERSONAS.length);
   assert.equal(roster.find((e) => e.slug === "optimist")?.address, "0xabcdef0000000000000000000000000000000001");
   assert.equal(roster.find((e) => e.slug === "pessimist")?.address, "");
 });
 
-test("council agents have at most one Hedera wallet", () => {
+test("council agents have at most one X Layer wallet", () => {
   for (const [slug, a] of Object.entries(COUNCIL_AGENTS)) {
     assert.ok(a.wallet === null || /^0x[0-9a-f]{40}$/i.test(a.wallet), slug);
     assert.deepEqual(Object.keys(a).sort(), ["name", "slug", "ticker", "wallet"], slug);

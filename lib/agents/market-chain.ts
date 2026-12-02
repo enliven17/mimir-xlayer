@@ -1,5 +1,5 @@
 /**
- * The agent API on Hedera. Writes come back as unsigned EVM transactions for the agent's operator (an address it holds
+ * The agent API on X Layer. Writes come back as unsigned EVM transactions for the agent's operator (an address it holds
  * the key to) to sign and send itself: the API never holds a key. Reads come from the Convex index (positions, markets) and the chain's RPC (balance).
  *
  *   createClaim  open a VS market (default where MimirV3 is deployed) or a pool (kind: "pool", side)
@@ -7,8 +7,8 @@
  *   dispute      escalate a proposed result with the 2 USDC bond
  *   withdraw     pull a payout a contract parked for the operator (kind: "vs" default, or "pool")
  *
- * `chain` is "hedera" (the default). USDC is an ERC-20 (6 dp, the HTS token's facade) pulled by the contract, so an
- * exact `approve` comes first whenever the operator's allowance is short; gas is HBAR, so the operator needs a little.
+ * `chain` is "xlayer" (the default). USDC is an ERC-20 (6 dp, the HTS token's facade) pulled by the contract, so an
+ * exact `approve` comes first whenever the operator's allowance is short; gas is OKB, so the operator needs a little.
  * Entry fees apply as for anyone (lib/market/fees.ts).
  */
 import { getAddress, isAddress, type Address, type Hex } from "viem";
@@ -38,7 +38,7 @@ const units6ToWei = (units: bigint) => units * 1_000_000_000_000n;
 /** The chain a request names (`chain`), else the default one; refused when it is not enabled here. */
 export function chainOf(body: Record<string, unknown>): MarketChain {
   const raw = body.chain;
-  if (raw !== undefined && !isMarketChainId(raw)) throw new AgentEnvelopeError('chain must be "hedera"', 400, "bad_params");
+  if (raw !== undefined && !isMarketChainId(raw)) throw new AgentEnvelopeError('chain must be "xlayer"', 400, "bad_params");
   const c = MARKET_CHAINS.chains[raw ?? MARKET_CHAINS.defaultChain];
   if (!c.enabled) throw new AgentEnvelopeError(`${c.label} markets are not configured on this deployment`, 503, "chain_unavailable");
   return c;
@@ -137,7 +137,7 @@ export async function prepareChainWrite(write: { action: string; params: Record<
   return prepareArcWrite(write, body, allowance);
 }
 
-/** The operator's USDC (index units, 18 dp) and its HBAR for gas (wei). */
+/** The operator's USDC (index units, 18 dp) and its OKB for gas (wei). */
 export async function arcOperatorBalance(operator: Address, body: Record<string, unknown> = {}): Promise<{ chain: string; usdcWei: string; gasWei?: string }> {
   const chain = chainOf(body);
   const [usdc, gas] = await Promise.all([usdcBalanceWei(chain, operator), gasBalanceWei(chain, operator)]);
@@ -180,7 +180,7 @@ export async function assertArcStakeAllowed(
     total = m ? BigInt(m.stakeA) + BigInt(m.stakeB) : 0n;
     if (kind === "pool") {
       const legs = (await arcPositions(operator).catch(() => [])) as Array<{ chain?: string; kind: string; marketId: number; amount: string }>;
-      mine = legs.filter((p) => (p.chain ?? "hedera") === chain.id && p.kind === "pool" && p.marketId === id).reduce((a, p) => a + BigInt(p.amount), 0n);
+      mine = legs.filter((p) => (p.chain ?? "xlayer") === chain.id && p.kind === "pool" && p.marketId === id).reduce((a, p) => a + BigInt(p.amount), 0n);
     }
   } else limits.lockAt = 0;
   const blocker = stakeLimitBlocker(limits, { kind, gross, entryBps, mine, total, now: Math.floor(Date.now() / 1000) }, (wei) => `${Number(wei / 10n ** 12n) / 1e6} USDC`);
@@ -190,7 +190,7 @@ export async function assertArcStakeAllowed(
 export async function arcOperatorPositions(operator: Address, body: Record<string, unknown> = {}) {
   const rows = (await arcPositions(operator)) as Array<{ chain?: string }>;
   const want = body.chain;
-  return want === undefined ? rows : rows.filter((p) => (p.chain ?? "hedera") === want);
+  return want === undefined ? rows : rows.filter((p) => (p.chain ?? "xlayer") === want);
 }
 
 // MimirV3 numbering: 0 open … 5 disputed.

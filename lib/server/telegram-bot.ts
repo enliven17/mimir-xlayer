@@ -5,7 +5,7 @@
  *
  *   /start   launch video, what the bot does, link + open-app buttons
  *   /link    a one-time link: the wallet signs it on the site (/telegram)
- *   /bets    the linked wallet's open positions on Hedera
+ *   /bets    the linked wallet's open positions on X Layer
  *   /alerts  a switch per alert (new markets, results, verdicts, payouts); on|off sets them all
  *   /unlink  stop following the wallet
  */
@@ -125,7 +125,7 @@ async function onStart(chatId: number): Promise<void> {
   await sendTo(chatId, WELCOME_TEXT + linked, { reply_markup: wallet ? { inline_keyboard: [[appButton]] } : await linkButtons(chatId) });
 }
 
-/** The linked wallet's open positions on Hedera (Convex): the wallet is the market account. */
+/** The linked wallet's open positions on X Layer (Convex): the wallet is the market account. */
 async function onBets(chatId: number): Promise<void> {
   const wallet = await chatWallet(chatId);
   if (!wallet) {
@@ -256,7 +256,7 @@ async function handleGroup(chatId: number, text: string): Promise<void> {
   switch (command) {
     case "/app":
     case "/start":
-      return sendTo(chatId, "<b>Mimir</b>: AI-settled markets. Settles on Hedera, staked from your EVM wallet in USDC. Stake a side, AI agents and an oracle settle it.", {
+      return sendTo(chatId, "<b>Mimir</b>: AI-settled markets. Settles on X Layer, staked from your EVM wallet in USDC. Stake a side, AI agents and an oracle settle it.", {
         reply_markup: { inline_keyboard: [[pageButton("Open Mimir", `${SITE_URL}/en`, true)]] },
       });
   }

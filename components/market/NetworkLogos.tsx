@@ -1,17 +1,17 @@
 import type { MarketChainId } from "@/lib/chains/registry";
 
-/** Hedera's mark, white for the dark theme: the one market network. */
+/** X Layer's mark, white for the dark theme: the one market network. */
 export function NetworkLogos({ className = "h-6" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG, no optimisation to gain */}
-      <img src="/networks/hedera.svg" alt="Hedera" className="h-full w-auto" />
+      <img src="/networks/xlayer.svg" alt="X Layer" className="h-full w-auto" />
     </span>
   );
 }
 
-const CHAIN_ICON: Record<MarketChainId, string> = { hedera: "/networks/hedera-icon.svg" };
-const CHAIN_LABEL: Record<MarketChainId, string> = { hedera: "Hedera" };
+const CHAIN_ICON: Record<MarketChainId, string> = { xlayer: "/networks/xlayer-icon.svg" };
+const CHAIN_LABEL: Record<MarketChainId, string> = { xlayer: "X Layer" };
 
 /** A market's network: the chain's icon and name, small, for cards, feeds, the market page and positions. */
 export function ChainBadge({ chain, className = "", withLabel = true }: { chain: MarketChainId; className?: string; withLabel?: boolean }) {

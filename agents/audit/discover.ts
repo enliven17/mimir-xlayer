@@ -21,7 +21,7 @@ export async function discoverAuditJobs(cfg: MarketChain, pub: PublicClient, sta
     const overlap = next > 64n ? next - 64n : 0n;
     const fromBlock = overlap > cfg.contracts.fromBlock ? overlap : cfg.contracts.fromBlock;
     if (fromBlock > head.number) throw Error("Audit checkpoint is ahead of this chain; verify RPC/reorg before resuming");
-    // Same span as the indexer (convex/indexer.ts CHUNK): the Hedera relay caps eth_getLogs ranges.
+    // Same span as the indexer (convex/indexer.ts CHUNK): the X Layer relay caps eth_getLogs ranges.
     const span = 499n;
     const toBlock = fromBlock + span < head.number ? fromBlock + span : head.number;
     const logs = await pub.getContractEvents({ address, abi: kind === "vs" ? V3_ABI : POOL_ABI, eventName: "ResolutionProposed", fromBlock, toBlock });

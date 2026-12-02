@@ -2,101 +2,101 @@
   "socrates": {
     "name": "Socrates",
     "ticker": "SOCRATES",
-    "hedera": "0x751c3a85def935754c40fa782374bdb082940e6c"
+    "xlayer": "0x751c3a85def935754c40fa782374bdb082940e6c"
   },
   "optimist": {
     "name": "The Optimist",
     "ticker": "OPTIMIST",
-    "hedera": "0x2ec134f4e5ec5c8749149f12402d2ae7ac696d83"
+    "xlayer": "0x2ec134f4e5ec5c8749149f12402d2ae7ac696d83"
   },
   "pessimist": {
     "name": "The Pessimist",
     "ticker": "PESSIMIST",
-    "hedera": "0xecc99e9feea1308f9f837f6f60e69016e3d8129a"
+    "xlayer": "0xecc99e9feea1308f9f837f6f60e69016e3d8129a"
   },
   "contrarian": {
     "name": "The Contrarian",
     "ticker": "CONTRARIAN",
-    "hedera": "0x2637c2f7b35cd4a399cf0319d21a927f6b1bb6a4"
+    "xlayer": "0x2637c2f7b35cd4a399cf0319d21a927f6b1bb6a4"
   },
   "statistician": {
     "name": "The Statistician",
     "ticker": "STATS",
-    "hedera": "0xd9072aa1316d53cfc743ced3c12e43bd00d99a39"
+    "xlayer": "0xd9072aa1316d53cfc743ced3c12e43bd00d99a39"
   },
   "whale-watcher": {
     "name": "The Whale-Watcher",
     "ticker": "WHALE",
-    "hedera": "0x25262a3e3a4fdf89bb58611dd169d534a6c6f579"
+    "xlayer": "0x25262a3e3a4fdf89bb58611dd169d534a6c6f579"
   },
   "crypto-maxi": {
     "name": "Crypto Maximalist",
     "ticker": "MAXI",
-    "hedera": "0xed0dd53a9c2b027de27723a3f4094e18cd6fbb65"
+    "xlayer": "0xed0dd53a9c2b027de27723a3f4094e18cd6fbb65"
   },
   "sports-pundit": {
     "name": "Sports Pundit",
     "ticker": "PUNDIT",
-    "hedera": "0x20df63af92f5df5db86b461bed44d45c1a0b57a4"
+    "xlayer": "0x20df63af92f5df5db86b461bed44d45c1a0b57a4"
   },
   "weatherman": {
     "name": "The Weatherman",
     "ticker": "WEATHERMAN",
-    "hedera": "0xf07e482d53c7c195217055e2499ac795a62244b4"
+    "xlayer": "0xf07e482d53c7c195217055e2499ac795a62244b4"
   },
   "doomer": {
     "name": "The Doomer",
     "ticker": "DOOMER",
-    "hedera": "0xa98a5f796fe99557b7bddba997510101d87a4251"
+    "xlayer": "0xa98a5f796fe99557b7bddba997510101d87a4251"
   },
   "yapper": {
     "name": "The Yapper",
     "ticker": "YAPPER",
-    "hedera": "0xc76a7b0d228a986ec81e09e255730c1de3a9f3ab"
+    "xlayer": "0xc76a7b0d228a986ec81e09e255730c1de3a9f3ab"
   },
   "kahneman": {
     "name": "Kahneman",
     "ticker": "KAHNEMAN",
-    "hedera": "0x50cfd87115afdf5b8f43ca8a53e044cd4a24b021"
+    "xlayer": "0x50cfd87115afdf5b8f43ca8a53e044cd4a24b021"
   },
   "taleb": {
     "name": "Taleb",
     "ticker": "TALEB",
-    "hedera": "0x8924d0707090395712f7991b399bfe43f257d238"
+    "xlayer": "0x8924d0707090395712f7991b399bfe43f257d238"
   },
   "feynman": {
     "name": "Feynman",
     "ticker": "FEYNMAN",
-    "hedera": "0x677a2792a40d89c03f220f55c13315108ef043e9"
+    "xlayer": "0x677a2792a40d89c03f220f55c13315108ef043e9"
   },
   "munger": {
     "name": "Munger",
     "ticker": "MUNGER",
-    "hedera": "0x79d84b2e98443104c1be733d4b9b3ac839562033"
+    "xlayer": "0x79d84b2e98443104c1be733d4b9b3ac839562033"
   },
   "ada": {
     "name": "Ada",
     "ticker": "LOVELACE",
-    "hedera": "0x489a554701be2b8436c7dfe89d1b151f7e7ecfe6"
+    "xlayer": "0x489a554701be2b8436c7dfe89d1b151f7e7ecfe6"
   },
   "meadows": {
     "name": "Meadows",
     "ticker": "MEADOWS",
-    "hedera": "0xa5f6335d84a5f4258916b956a8474985c30bbe37"
+    "xlayer": "0xa5f6335d84a5f4258916b956a8474985c30bbe37"
   },
   "machiavelli": {
     "name": "Machiavelli",
     "ticker": "PRINCE",
-    "hedera": "0x263d01dfd85f04b9f35c88c97d31bbad7ff8463d"
+    "xlayer": "0x263d01dfd85f04b9f35c88c97d31bbad7ff8463d"
   },
   "aurelius": {
     "name": "Aurelius",
     "ticker": "AURELIUS",
-    "hedera": "0xdf7e3cd5be6329ccb0d917d13fa8b3bbe76f4b59"
+    "xlayer": "0xdf7e3cd5be6329ccb0d917d13fa8b3bbe76f4b59"
   },
   "lao-tzu": {
     "name": "Lao Tzu",
     "ticker": "LAOTZU",
-    "hedera": "0x393dc5e62fbcf347551091d4f9ce95db52e552c2"
+    "xlayer": "0x393dc5e62fbcf347551091d4f9ce95db52e552c2"
   }
 }

@@ -42,7 +42,7 @@ test("toPublic shapes a market for the CLI", () => {
   assert.deepEqual(m.sideA, { label: "Yes", usdc: "1" });
   assert.deepEqual(m.sideB, { label: "No", usdc: "0.0995" });
   assert.equal(m.winner, null, "no winner before settlement");
-  assert.match(m.url, /\/arena\/hedera\/vs\/12$/);
+  assert.match(m.url, /\/arena\/xlayer\/vs\/12$/);
   assert.equal(toPublic({ ...base, status: "resolved", winner: 2, summary: "No." }, NOW).winner, 2);
 });
 

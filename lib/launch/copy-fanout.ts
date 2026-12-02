@@ -15,14 +15,14 @@ export async function copyArcStake(
   ctx: Pick<GenericActionCtx<GenericDataModel>, "runQuery" | "scheduler">,
   log: Log,
   copyKey: string,
-  market: { chain?: "hedera"; kind: "vs" | "pool"; marketId: number },
+  market: { chain?: "xlayer"; kind: "vs" | "pool"; marketId: number },
   side: number,
   agentTx: string,
 ): Promise<number> {
   // Pools only: a VS market's challenger side has a capped room the copies would have to share.
   if (market.kind !== "pool") return 0;
   try {
-    const chain = market.chain ?? "hedera";
+    const chain = market.chain ?? "xlayer";
     const subs = await ctx.runQuery(internal.launchCopy.arcSubs, { agent: copyKey, chain });
     for (const s of subs) {
       await ctx.scheduler.runAfter(0, internal.launchCopyJobs.arcOne, { key: `${s.id}:${chain}:${agentTx}`, sub: s.id as Id<"launchCopies">, chain, marketId: market.marketId, side });

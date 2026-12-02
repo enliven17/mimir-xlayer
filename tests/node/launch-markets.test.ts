@@ -21,7 +21,7 @@ test("candidates: open pools within the time window, in the agent's categories, 
     pool({ marketId: 7 }),
     pool({ marketId: 8, deadline: NOW + 6 * 3600, lockAt: NOW + 5 * 60 }),
   ];
-  const got = marketCandidates(ms, { ...DEFAULT_MARKET_RULES, categories: ["Sports"] }, new Set(["hedera:pool:7"]), NOW).map((m) => m.marketId);
+  const got = marketCandidates(ms, { ...DEFAULT_MARKET_RULES, categories: ["Sports"] }, new Set(["xlayer:pool:7"]), NOW).map((m) => m.marketId);
   assert.deepEqual(got, [1]);
 });
 

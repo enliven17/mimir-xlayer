@@ -16,9 +16,9 @@ before(async () => {
   ({ ERC20_ABI } = await import("../../lib/chains/client"));
 });
 
-test("agent API on Hedera: approve then stake, value 0, 6-dp amounts, chain id 296", () => {
+test("agent API on X Layer: approve then stake, value 0, 6-dp amounts, chain id 296", () => {
   const r = prepareArcWrite({ action: "challenge", params: { claimId: 3n, stakeUnits: 2_000_000n } }, { kind: "pool", side: 1 });
-  assert.equal(r.chain, "hedera");
+  assert.equal(r.chain, "xlayer");
   assert.equal(r.transactions.length, 2);
   const [approve, stake] = r.transactions;
   assert.equal(approve.chainId, 296);
@@ -42,7 +42,7 @@ test("a VS challenge and a dispute pull USDC after an exact approve; deposit is 
   assert.throws(() => prepareArcWrite({ action: "challenge", params: { claimId: 1n, stakeUnits: 2_000_000n } }, { kind: "pool", side: 3 }), /side/);
 });
 
-test("operators must be EVM addresses; only the hedera chain is accepted", () => {
+test("operators must be EVM addresses; only the xlayer chain is accepted", () => {
   assert.equal(arcOperatorOf("0x0c6eea6557fe5c36e34ff8c4dfc0b6035b356fa7"), "0x0c6eea6557fe5c36E34ff8C4dfC0b6035b356FA7");
   assert.equal(arcOperatorOf("9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"), null);
   assert.throws(() => prepareArcWrite({ action: "challenge", params: { claimId: 1n, stakeUnits: 2_000_000n } }, { chain: "sol" }), /chain must be/);

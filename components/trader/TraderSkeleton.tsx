@@ -46,7 +46,7 @@ export default function TraderSkeleton() {
         <p className="m-0 text-[12px]">{bar("w-72 max-w-full")}</p>
       </section>
       <Strip label="The News Trader's books">
-        {["Hedera account", STAKE_TOKEN, "HBAR", "Staked (recent)", "Waiting for approval"].map((l) => (
+        {["X Layer account", STAKE_TOKEN, "OKB", "Staked (recent)", "Waiting for approval"].map((l) => (
           <StripCell key={l} label={l} value={STRIP_VALUE} />
         ))}
       </Strip>

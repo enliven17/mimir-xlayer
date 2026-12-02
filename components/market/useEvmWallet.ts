@@ -2,7 +2,7 @@
 
 /**
  * The browser's one wallet connection: an EVM wallet through ConnectKit + wagmi (EvmConnect.tsx, loaded on demand by
- * EvmConnectHost), on Hedera. The connected address is the user's identity and market account. EvmConnect hands
+ * EvmConnectHost), on X Layer. The connected address is the user's identity and market account. EvmConnect hands
  * this module a bridge, and every wallet action goes through it. Connecting never switches the network; a transaction
  * switches to its chain right before sending.
  */
@@ -26,7 +26,7 @@ export interface EvmBridge {
   disconnect(): Promise<void>;
 }
 
-export type EvmChainIntent = "hedera";
+export type EvmChainIntent = "xlayer";
 
 /** The live wagmi account. */
 export interface EvmAccount {
@@ -78,7 +78,7 @@ const accountListeners = new Set<() => void>();
 
 // The network the wallet is used on (picked in the connect sheet, then the chain of the last send), so labels name it.
 const INTENT_KEY = "mimir:evm-intent";
-const INTENTS: readonly EvmChainIntent[] = ["hedera"];
+const INTENTS: readonly EvmChainIntent[] = ["xlayer"];
 
 function setAccount(next: Partial<EvmAccount>) {
   account = { ...account, ...next };
@@ -94,9 +94,9 @@ function setAccount(next: Partial<EvmAccount>) {
 }
 
 /** The network name for a wallet label, or null when not known. */
-export const evmNetworkName = (intent: EvmChainIntent | null) => (intent === "hedera" ? MARKET_CHAINS.chains.hedera.label : null);
+export const evmNetworkName = (intent: EvmChainIntent | null) => (intent === "xlayer" ? MARKET_CHAINS.chains.xlayer.label : null);
 
-const intentOfChain = (chainId: number): EvmChainIntent | null => (chainId === MARKET_CHAINS.chains.hedera.chainId ? "hedera" : null);
+const intentOfChain = (chainId: number): EvmChainIntent | null => (chainId === MARKET_CHAINS.chains.xlayer.chainId ? "xlayer" : null);
 
 /** EvmConnect reports the wagmi account here (address null once disconnected). */
 export function reportEvmAccount(address: Address | null, via: EvmAccount["via"]) {
@@ -213,14 +213,14 @@ export async function sendEvmTransaction(chainId: number, tx: { from: Address; t
   return (await p.request({ method: "eth_sendTransaction", params: [tx] })) as Hex;
 }
 
-/** A plain native (HBAR) transfer on `chainId` from the connected wallet. Returns the tx hash. */
+/** A plain native (OKB) transfer on `chainId` from the connected wallet. Returns the tx hash. */
 export async function sendEvmEth(chainId: number, to: Address, wei: bigint): Promise<Hex> {
   const from = account.address;
   if (!from) throw new Error("Connect your wallet first.");
   return sendEvmTransaction(chainId, { from, to, value: numberToHex(wei) });
 }
 
-/** The market session on `chain` for the connected wallet: each call is a transaction from it, gas in HBAR. */
+/** The market session on `chain` for the connected wallet: each call is a transaction from it, gas in OKB. */
 export function marketSessionFor(chain: MarketChainId, address: Address): ArcSession {
   const c = marketChain(chain);
   return eoaSession({
@@ -233,8 +233,8 @@ export function marketSessionFor(chain: MarketChainId, address: Address): ArcSes
   });
 }
 
-/** The market session on Hedera (older callers). */
-export const arcSessionFor = (address: Address): ArcSession => marketSessionFor("hedera", address);
+/** The market session on X Layer (older callers). */
+export const arcSessionFor = (address: Address): ArcSession => marketSessionFor("xlayer", address);
 
 /** EIP-712 typed data signed by the connected wallet (eth_signTypedData_v4 through viem), on `chain`. */
 export async function signTypedDataWithEvm(chain: MarketChainId, address: Address, typed: Parameters<ReturnType<typeof createWalletClient>["signTypedData"]>[0]): Promise<Hex> {

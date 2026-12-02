@@ -2,8 +2,8 @@
 
 /**
  * /trader body: the News Trader's live books and every decision it made, newest first. The account and balances are
- * read from a Hedera mirror node, the decisions from the backend (convex/traderDb.ts `feed`), and each decision links
- * its stake on HashScan and its message on the HCS agent topic, so nothing here has to be taken on trust.
+ * read from a X Layer mirror node, the decisions from the backend (convex/traderDb.ts `feed`), and each decision links
+ * its stake on OKLink and its message on the HCS agent topic, so nothing here has to be taken on trust.
  */
 import { useEffect, useState } from "react";
 
@@ -21,7 +21,7 @@ import { useQuery } from "@/lib/convex-react";
 type Decision = Doc<"traderDecisions">;
 
 const chain = marketChain();
-const MIRROR = `https://${chain.network}.mirrornode.hedera.com/api/v1`;
+const MIRROR = `https://${chain.network}.mirrornode.xlayer.com/api/v1`;
 
 /** Who the trader is, resolved from its ENS name on the server (lib/ens/agents.ts); null when the name does not resolve. */
 export interface TraderIdentity {
@@ -33,11 +33,11 @@ export interface TraderIdentity {
 
 interface Books {
   accountId: string;
-  hbar: number;
+  okb: number;
   usdc: number;
 }
 
-/** The trader's Hedera account id and balances from the mirror node; undefined while loading, null when unset or unreadable. */
+/** The trader's X Layer account id and balances from the mirror node; undefined while loading, null when unset or unreadable. */
 function useBooks(address: string | null): Books | null | undefined {
   const [books, setBooks] = useState<Books | null | undefined>(undefined);
   useEffect(() => {
@@ -47,7 +47,7 @@ function useBooks(address: string | null): Books | null | undefined {
       try {
         const acct = (await (await fetch(`${MIRROR}/accounts/${address}`)).json()) as { account: string; balance: { balance: number } };
         const tokens = (await (await fetch(`${MIRROR}/accounts/${acct.account}/tokens?token.id=${chain.usdc.tokenId}`)).json()) as { tokens: { balance: number }[] };
-        if (live) setBooks({ accountId: acct.account, hbar: acct.balance.balance / 1e8, usdc: (tokens.tokens[0]?.balance ?? 0) / 1e6 });
+        if (live) setBooks({ accountId: acct.account, okb: acct.balance.balance / 1e8, usdc: (tokens.tokens[0]?.balance ?? 0) / 1e6 });
       } catch {
         // the mirror node is down or rate limited: keep the last numbers, or stop the placeholder on the first read
         if (live) setBooks((b) => b ?? null);
@@ -113,7 +113,7 @@ function DecisionRow({ d }: { d: Decision }) {
       <div className="flex flex-wrap gap-3 text-[12px]">
         {d.txHash ? (
           <a href={explorerUrl(chain, "tx", d.txHash)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-            stake on HashScan <ExternalMark />
+            stake on OKLink <ExternalMark />
           </a>
         ) : null}
         {d.hcs ? (
@@ -165,7 +165,7 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
                 ENS <ExternalMark />
               </a>
             </p>
-            <p className="m-0 font-mono text-[12px] text-muted">resolves to {identity.address ?? "–"} on Hedera</p>
+            <p className="m-0 font-mono text-[12px] text-muted">resolves to {identity.address ?? "–"} on X Layer</p>
           </>
         ) : (
           <p className="m-0 text-muted">The trader&apos;s ENS name did not resolve just now.</p>
@@ -174,7 +174,7 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
 
       <Strip label="The News Trader's books" busy={books === undefined || feed === undefined || undefined}>
         <StripCell
-          label="Hedera account"
+          label="X Layer account"
           value={
             books ? (
               <a href={`https://hashscan.io/${chain.network}/account/${books.accountId}`} target="_blank" rel="noreferrer" className="hover:underline">
@@ -186,7 +186,7 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
           }
         />
         <StripCell label={STAKE_TOKEN} value={books ? books.usdc.toFixed(2) : orDash(books)} live />
-        <StripCell label="HBAR" value={books ? books.hbar.toFixed(2) : orDash(books)} />
+        <StripCell label="OKB" value={books ? books.okb.toFixed(2) : orDash(books)} />
         <StripCell label="Staked (recent)" value={feed ? `${sent.reduce((s, d) => s + (d.stakeUsd ?? 0), 0).toFixed(2)} ${STAKE_TOKEN}` : STRIP_VALUE} />
         <StripCell label="Waiting for approval" value={feed ? pending : STRIP_VALUE} />
       </Strip>
@@ -199,7 +199,7 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
           parimutuel pool (a bigger stake moves the odds against itself).
         </p>
         <p className="m-0">
-          Guardrails: at most 2 {STAKE_TOKEN} a trade and 10 {STAKE_TOKEN} a day; anything above 5 {STAKE_TOKEN} waits for a human. It stakes from its own Hedera account, and every
+          Guardrails: at most 2 {STAKE_TOKEN} a trade and 10 {STAKE_TOKEN} a day; anything above 5 {STAKE_TOKEN} waits for a human. It stakes from its own X Layer account, and every
           decision, a pass included, is published to the{" "}
           {AGENT_TOPIC ? (
             <a href={`https://hashscan.io/${chain.network}/topic/${AGENT_TOPIC}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">

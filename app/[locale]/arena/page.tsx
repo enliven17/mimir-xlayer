@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /arena: the market feed on Hedera (components/market/arena/MarketArena.tsx), live from the Convex index. Without the Hedera
+ * /arena: the market feed on X Layer (components/market/arena/MarketArena.tsx), live from the Convex index. Without the X Layer
  * contracts and Convex configured (docs/CHAINS.md) there is nothing to show.
  */
 import { useTranslations } from "next-intl";

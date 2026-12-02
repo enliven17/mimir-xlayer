@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Every transaction on a market, newest first, each linked to HashScan:
+ * Every transaction on a market, newest first, each linked to OKLink:
  * opening, stakes and challenges, the oracle's proposal, disputes, settlement
  * and payouts. Plus the oracle's verdict with its audit bundle, whose hash is
  * the evidenceHash written on chain, and the same verdict's message on the
- * oracle's Hedera Consensus Service topic. Transparency is the point: nothing
+ * oracle's X Layer Consensus Service topic. Transparency is the point: nothing
  * here comes from anywhere but the chain and the oracle's published record.
  */
 import { useState } from "react";
@@ -77,7 +77,7 @@ export default function MarketActivity({ m, events, verdict }: { m: ArcMarket; e
         <div className="grid gap-3 rounded-xl bg-panel p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="m-0 text-[14px] text-cream">Oracle verdict</h3>
-            <a href={chainExplorerUrl(marketChain(m.chain ?? "hedera"), "tx", verdict.txHash)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-coral hover:underline">
+            <a href={chainExplorerUrl(marketChain(m.chain ?? "xlayer"), "tx", verdict.txHash)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-coral hover:underline">
               {short(verdict.txHash)} <ExternalMark />
             </a>
           </div>
@@ -88,9 +88,9 @@ export default function MarketActivity({ m, events, verdict }: { m: ArcMarket; e
           <p className="m-0 break-all font-mono text-[11px] text-dim">evidence hash {verdict.evidenceHash}</p>
           {verdict.hcs ? (
             <p className="m-0 text-[12px] text-muted">
-              Also on Hedera Consensus Service:{" "}
+              Also on X Layer Consensus Service:{" "}
               <a
-                href={`https://hashscan.io/${marketChain(m.chain ?? "hedera").network}/topic/${verdict.hcs.topicId}`}
+                href={`https://hashscan.io/${marketChain(m.chain ?? "xlayer").network}/topic/${verdict.hcs.topicId}`}
                 target="_blank"
                 rel="noreferrer"
                 className="font-mono text-coral hover:underline"
@@ -118,12 +118,12 @@ export default function MarketActivity({ m, events, verdict }: { m: ArcMarket; e
         {events.map((e) => (
           <li key={e._id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 border-b border-line py-2.5 text-[13px] last:border-0">
             <span className="truncate text-cream">{label(m, e)}</span>
-            <a href={chainExplorerUrl(marketChain(m.chain ?? "hedera"), "tx", e.txHash)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-coral hover:underline">
+            <a href={chainExplorerUrl(marketChain(m.chain ?? "xlayer"), "tx", e.txHash)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-coral hover:underline">
               {short(e.txHash)} <ExternalMark />
             </a>
             <span className="truncate text-[12px] text-muted">
               {e.user ? (
-                <a href={chainExplorerUrl(marketChain(m.chain ?? "hedera"), "address", e.user)} target="_blank" rel="noreferrer" className="font-mono hover:text-cream">
+                <a href={chainExplorerUrl(marketChain(m.chain ?? "xlayer"), "address", e.user)} target="_blank" rel="noreferrer" className="font-mono hover:text-cream">
                   {short(e.user)}
                 </a>
               ) : null}

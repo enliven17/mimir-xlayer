@@ -6,7 +6,7 @@ import { bundleHash, hashHex, sha256Bytes, type VerdictBundle } from "../../lib/
 
 const claim = { question: "Will BTC be above $100,000?", creatorPosition: "Yes", counterPosition: "No", resolutionUrl: "https://x", category: "crypto", deadline: 1_800_000_000 };
 const bundle: VerdictBundle = {
-  version: 2, program: "hedera:0xabc", claimId: 1, decidedAt: 1, claim,
+  version: 2, program: "xlayer:0xabc", claimId: 1, decidedAt: 1, claim,
   evidence: { fetcher: "coingecko-api", text: "BTC 101000", sha256: hashHex(sha256Bytes("BTC 101000")) },
   prices: { symbol: "BTC", threshold: 100_000, readings: [] },
   adjustments: [], finalVerdict: { verdict: "CREATOR_WINS", confidence: 90, explanation: "above" },

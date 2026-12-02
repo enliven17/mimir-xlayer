@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The stake box on a market (Hedera: the account is on the market's chain). VS: challenge the creator (you take side B),
+ * The stake box on a market (X Layer: the account is on the market's chain). VS: challenge the creator (you take side B),
  * shown as "risk X, win at most Y" since every later challenger shrinks your
  * share. Pool: pick a side, shown as what it would return if it closed now.
  */

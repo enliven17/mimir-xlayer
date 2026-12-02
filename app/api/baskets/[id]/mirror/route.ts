@@ -1,8 +1,8 @@
 /**
- * POST /api/baskets/{id}/mirror: the unsigned calls for one copy on Hedera: an exact USDC approve first when the
+ * POST /api/baskets/{id}/mirror: the unsigned calls for one copy on X Layer: an exact USDC approve first when the
  * follower's allowance falls short, then the stake.
  *
- * Body: `{ follower, claimId, chain? }` (chain is "hedera", the default). The follower must have an active signed subscription and the claim must be a
+ * Body: `{ follower, claimId, chain? }` (chain is "xlayer", the default). The follower must have an active signed subscription and the claim must be a
  * current signal for them; the stake is the signal's suggested stake, so it can never exceed the signed cap. Mimir
  * never signs it and never holds a key; the follower sends it from their own wallet.
  */
@@ -34,8 +34,8 @@ export async function POST(req: Request, ctx: Ctx): Promise<Response> {
   if (!body) return basketFail(400, "malformed_json", "body is not a JSON object");
   const follower = normalizeOwner(body.follower);
   const claimId = Number(body.claimId);
-  const chain = body.chain === undefined ? "hedera" : body.chain;
-  if (!isMarketChainId(chain)) return basketFail(400, "bad_chain", "chain must be hedera");
+  const chain = body.chain === undefined ? "xlayer" : body.chain;
+  if (!isMarketChainId(chain)) return basketFail(400, "bad_chain", "chain must be xlayer");
   if (!follower) return basketFail(400, "bad_wallet", "follower must be an EVM address");
   if (!Number.isSafeInteger(claimId) || claimId <= 0) {
     return basketFail(400, "bad_claim", "claimId must be a positive integer");
@@ -53,7 +53,7 @@ export async function POST(req: Request, ctx: Ctx): Promise<Response> {
     follower,
     perMarketCapUsdc: subscription.perMarketCapUsdc,
   }).catch(() => []);
-  const signal = signals.find((s) => s.claimId === claimId && (s.chain ?? "hedera") === chain);
+  const signal = signals.find((s) => s.claimId === claimId && (s.chain ?? "xlayer") === chain);
   if (!signal) {
     return basketFail(409, "no_signal", "no basket member holds an open position you can copy on that claim");
   }

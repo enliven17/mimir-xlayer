@@ -1,5 +1,5 @@
 /**
- * Circle developer-controlled wallets (W3S) for Mimir's agents on Hedera:
+ * Circle developer-controlled wallets (W3S) for Mimir's agents on X Layer:
  * the council personas, the house creator, launch agents and copy wallets sign
  * through Circle's API, so no agent key lives on our servers. Market calls and
  * USDC transfers are lib/server/chain-circle.ts.
@@ -8,8 +8,8 @@
  *   CIRCLE_ENTITY_SECRET  hex; encrypted per request with Circle's RSA key
  *   CIRCLE_WALLET_SET_ID  where new wallets go
  *
- * Circle only signs on Hedera (POST /developer/sign/transaction); the caller
- * broadcasts and reads the receipt over the Hedera relay.
+ * Circle only signs on X Layer (POST /developer/sign/transaction); the caller
+ * broadcasts and reads the receipt over the X Layer relay.
  */
 import { constants, createPublicKey, publicEncrypt, randomUUID } from "node:crypto";
 
@@ -49,7 +49,7 @@ async function entitySecretCiphertext(): Promise<string> {
 }
 
 /**
- * Signs (does not send) a transaction from a signing-only wallet (blockchain EVM / EVM-TESTNET: Hedera):
+ * Signs (does not send) a transaction from a signing-only wallet (blockchain EVM / EVM-TESTNET: X Layer):
  * POST /developer/sign/transaction with the Ethereum JSON-RPC shaped tx as a JSON string. The caller broadcasts the
  * returned signedTransaction itself (lib/server/circle-sign.ts).
  */
@@ -76,5 +76,5 @@ export async function createWallets(names: string[], blockchain: string, prefix 
   return r.data.wallets.map((w) => ({ id: w.id, address: w.address as `0x${string}`, refId: w.refId ?? "" }));
 }
 
-/** Persona slug → its Hedera wallet, from HEDERA_COUNCIL_WALLETS (JSON; lib/chains/house.ts). */
+/** Persona slug → its X Layer wallet, from COUNCIL_WALLETS (JSON; lib/chains/house.ts). */
 export type CouncilWallets = Record<string, { id: string; address: `0x${string}` }>;

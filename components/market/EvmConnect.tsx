@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The site's one wallet connection, through Family's ConnectKit + wagmi, on Hedera (testnet 296 by default, mainnet
+ * The site's one wallet connection, through Family's ConnectKit + wagmi, on X Layer (testnet 296 by default, mainnet
  * 295; wagmi adds the network to a wallet that does not know it). Wallets come from EIP-6963 discovery (each browser extension by
  * name, so the one the user picks is the one that opens), MetaMask, Coinbase Wallet and WalletConnect (QR and phone
  * wallets, every chain optional). Loaded only when an EVM wallet is wanted (EvmConnectHost), since wagmi + WalletConnect
@@ -19,9 +19,9 @@ import { marketChain } from "@/lib/chains/registry";
 
 import { evmAccountChanged, registerEvmBridge, reportEvmAccount, type Eip1193 } from "./useEvmWallet";
 
-const hedera = marketChain();
-const wagmiChains: [Chain, ...Chain[]] = [viemChainOf(hedera)];
-const wagmiTransports = { [hedera.chainId]: http(hedera.rpcUrl) } as Record<number, ReturnType<typeof http>>;
+const xlayer = marketChain();
+const wagmiChains: [Chain, ...Chain[]] = [viemChainOf(xlayer)];
+const wagmiTransports = { [xlayer.chainId]: http(xlayer.rpcUrl) } as Record<number, ReturnType<typeof http>>;
 
 const app = {
   name: "Mimir",

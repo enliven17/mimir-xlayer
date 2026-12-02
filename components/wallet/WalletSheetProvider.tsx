@@ -2,7 +2,7 @@
 
 /**
  * Opens and closes the connect sheet from anywhere (header chip, page gates). Mounted inside the i18n provider
- * (app/[locale]/layout), so the sheet is translated. The sheet picks the network (Hedera) and hands over to
+ * (app/[locale]/layout), so the sheet is translated. The sheet picks the network (X Layer) and hands over to
  * ConnectKit.
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";

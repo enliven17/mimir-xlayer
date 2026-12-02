@@ -8,7 +8,7 @@ import { STAKE_TOKEN } from "@/lib/chains/registry";
 export const metadata = pageMeta({
   path: "/arena",
   title: "Arena · Live prediction markets · Mimir Markets",
-  description: `Live markets on crypto prices, sports, stocks and more. Take a side with ${STAKE_TOKEN} on Hedera; an AI oracle settles each one with its reasoning.`,
+  description: `Live markets on crypto prices, sports, stocks and more. Take a side with ${STAKE_TOKEN} on X Layer; an AI oracle settles each one with its reasoning.`,
 });
 
 export default function ArenaLayout({ children }: { children: ReactNode }) {

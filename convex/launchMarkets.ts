@@ -2,7 +2,7 @@
 
 // Mimir Launch: one agent opens one market, if its owner turned that on (convex/launchMarketsDb.ts schedules it).
 // The brain drafts it; lib/launch/agent-markets.ts holds it to the house creator's bar; the pool opens from the agent's
-// own Circle wallet on Hedera with its seed stake (USDC, plus HBAR for gas). Under the agent lease,
+// own Circle wallet on X Layer with its seed stake (USDC, plus OKB for gas). Under the agent lease,
 // so it never overlaps a tick spending from the same agent. LAUNCH_DRY_RUN=1 drafts and checks without opening.
 import { v } from "convex/values";
 
@@ -24,7 +24,7 @@ export const createOne = internalAction({
     const e = process.env;
     if (e.MIMIR_BACKEND_OFF === "1" || e.LAUNCH_AGENTS !== "1" || e.LAUNCH_AGENT_MARKETS !== "1") return;
     const registry = serverMarketChains(e);
-    if (!registry.chains.hedera.enabled) return;
+    if (!registry.chains.xlayer.enabled) return;
     const lease = await ctx.runMutation(internal.launchAgentsDb.acquire, { id });
     if (lease === null) return;
     const say = (kind: string, text: string, pause?: boolean) => ctx.runMutation(internal.launch.note, { agent: id, kind, text, pause });
@@ -60,13 +60,13 @@ export const createOne = internalAction({
       });
       if (problem) return void (await say("hold", `drafted "${draft.question.slice(0, 90)}" but did not open it: ${problem}`));
 
-      // Its seed stake is the pool minimum, inside its budget, with USDC and HBAR for gas in its wallet.
-      const cfg = registry.chains.hedera;
+      // Its seed stake is the pool minimum, inside its budget, with USDC and OKB for gas in its wallet.
+      const cfg = registry.chains.xlayer;
       const w = a.wallet;
       const seedWei = cfg.contracts.minStakeWei;
       const seed = indexToUsd(seedWei);
       const [usdc, gas] = await Promise.all([walletUsdcWei(cfg, w.address), walletGasWei(cfg, w.address)]);
-      if (gas === 0n || a.budgetUsdc - a.openUsdc < seed || indexToUsd(usdc) < seed) return void (await say("hold", `wanted to open "${draft.question.slice(0, 90)}" but its wallet lacks the seed stake (USDC) or HBAR for gas`));
+      if (gas === 0n || a.budgetUsdc - a.openUsdc < seed || indexToUsd(usdc) < seed) return void (await say("hold", `wanted to open "${draft.question.slice(0, 90)}" but its wallet lacks the seed stake (USDC) or OKB for gas`));
       if (e.LAUNCH_DRY_RUN === "1") return void (await say("hold", `[dry run] would open "${draft.question.slice(0, 120)}" (${draft.category}), closing ${new Date(draft.deadline * 1000).toISOString()}`));
       try {
         const tx = await circleCreatePool(cfg, w, draft, seedWei);

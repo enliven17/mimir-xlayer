@@ -1,6 +1,6 @@
 "use client";
 
-/** Live Convex queries for the Hedera arena (convex/markets.ts). One client per tab. */
+/** Live Convex queries for the X Layer arena (convex/markets.ts). One client per tab. */
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import type { ReactNode } from "react";
 

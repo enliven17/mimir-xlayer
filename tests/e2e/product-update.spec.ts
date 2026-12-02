@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 import { seriesDraft } from "../../lib/market-series";
 const now = Math.floor(Date.now() / 1000);
 const draft = seriesDraft("eth-daily", 150, Date.now())!;
-const market = { ...draft, chain: "hedera", kind: "pool", marketId: 42, status: "open", creator: "0x" + "a".repeat(40), createdAt: now - 3600,
+const market = { ...draft, chain: "xlayer", kind: "pool", marketId: 42, status: "open", creator: "0x" + "a".repeat(40), createdAt: now - 3600,
   stakeA: "1000000000000000000", stakeB: "2000000000000000000", volumeUsd: 3, participants: 2, winner: 0, summary: "", isPrivate: false,
   disputableUntil: 0, refundAt: draft.deadline + 604800, updatedBlock: 1, feesCollected: "0", positions: [], events: [], verdict: null };
 async function mockConvex(page: Page) {
@@ -35,11 +35,11 @@ async function clean(page: Page) {
   if (await consent.isVisible()) await consent.click();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
-test("a testnet agent page shows its Hedera wallet and no token controls", async ({ page }, info) => {
+test("a testnet agent page shows its X Layer wallet and no token controls", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
   await mockConvex(page); await page.goto("/en/launch/orbit");
   await expect(page.getByRole("heading", { name: "Orbit", level: 1 })).toBeVisible();
-  await expect(page.getByText("Hedera wallet", { exact: true })).toBeVisible();
+  await expect(page.getByText("X Layer wallet", { exact: true })).toBeVisible();
   await clean(page); await page.screenshot({ path: info.outputPath("agent-page.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -54,8 +54,8 @@ test("radar presents explicit sides, shared-source context and follow controls",
 test("arena points to an existing daily checkpoint and market shows its resolution timeline", async ({ page }, info) => {
   await mockConvex(page); await page.goto("/en/arena");
   await expect(page.getByRole("heading", { name: "Daily checkpoints" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Join the current pool →" })).toHaveAttribute("href", "/en/arena/hedera/pool/42");
-  await page.goto("/en/arena/hedera/pool/42");
+  await expect(page.getByRole("link", { name: "Join the current pool →" })).toHaveAttribute("href", "/en/arena/xlayer/pool/42");
+  await page.goto("/en/arena/xlayer/pool/42");
   await expect(page.getByRole("heading", { name: "Resolution timeline" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("Price rule: ETH > $150.", { exact: false })).toBeVisible();
   await clean(page); await page.screenshot({ path: info.outputPath("settlement-timeline.png"), fullPage: true });

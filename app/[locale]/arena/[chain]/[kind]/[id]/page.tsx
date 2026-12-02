@@ -18,7 +18,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   return { ...meta, openGraph: { ...meta.openGraph, images: [image] }, twitter: { ...meta.twitter, images: [image] } };
 }
 
-/** /arena/hedera/<kind>/<id>: one market on Hedera. */
+/** /arena/xlayer/<kind>/<id>: one market on X Layer. */
 export default async function MarketPage({ params }: { params: Params }) {
   const { chain, kind, id } = await params;
   const marketId = Number(id);

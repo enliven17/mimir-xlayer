@@ -29,12 +29,12 @@ test("invitation reads bind the exact contract/claim/caller and never accept an 
   await assert.rejects(readClaimInvitation({ readContract: async () => { throw new Error("missing selector"); } } as unknown as PublicClient, contract, 7, alice));
 });
 
-test("grant action uses VS with zero stake and no allowance on Hedera", async () => {
-  const chains = marketChains({ hedera: { mimirV3: contract, mimirPool: bob } }).chains;
+test("grant action uses VS with zero stake and no allowance on X Layer", async () => {
+  const chains = marketChains({ xlayer: { mimirV3: contract, mimirPool: bob } }).chains;
   const action: MarketAction = { type: "invite", marketId: 7, accounts: [alice], allowed: true };
   assert.equal(kindOfAction(action), "vs");
   assert.equal(pullOf(action), 0n);
-  for (const chain of [chains.hedera]) {
+  for (const chain of [chains.xlayer]) {
     assert.equal(actionCalls(chain, action, 0n).length, 1);
     assert.equal(actionCalls(chain, action, 0n)[0].value, undefined);
     let sent = 0;

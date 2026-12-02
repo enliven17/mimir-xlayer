@@ -366,12 +366,12 @@ export async function stakedLastDayUnits(agentId: string, now = Date.now()): Pro
   return budget ? sumUnits(budget.entries.filter((e) => e.at > now - DAY)) : 0n;
 }
 
-/** Set (or change) the EVM address an agent sends its Hedera transactions from. */
+/** Set (or change) the EVM address an agent sends its X Layer transactions from. */
 export async function setArcOperator(agentId: string, arcOperator: string, now = Date.now()): Promise<void> {
   await patchAgent(agentId, { arc_operator: arcOperator, updated_at: now });
 }
 
-/** The agent whose Hedera operator is `address` (any case), or null. */
+/** The agent whose X Layer operator is `address` (any case), or null. */
 export async function agentByArcOperator(address: string): Promise<AgentRecord | null> {
   const a = address.toLowerCase();
   const row = (await allAgentRows()).find((r) => typeof r.arc_operator === "string" && r.arc_operator.toLowerCase() === a);

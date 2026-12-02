@@ -1,7 +1,7 @@
 /**
  * Mimir Launch: creating an agent. Free and in one call: validate the owner's form, check a BYOK key with one tiny
- * call, make the agent's Hedera wallet (Circle, developer-controlled, signing only) and store it live. The agent stakes
- * on Mimir markets from it once its owner funds it (USDC plus a little HBAR for gas, no gas station), and the owner can
+ * call, make the agent's X Layer wallet (Circle, developer-controlled, signing only) and store it live. The agent stakes
+ * on Mimir markets from it once its owner funds it (USDC plus a little OKB for gas, no gas station), and the owner can
  * withdraw any time.
  * State lives in Convex (convex/launch.ts). Dependencies are injected for tests.
  */
@@ -38,8 +38,8 @@ export const CreateBody = z.object({
 export type CreateInput = z.infer<typeof CreateBody>;
 
 export interface Wallets {
-  /** The agent's Hedera wallet (Circle, EVM-TESTNET / EVM): it stakes in USDC and pays its own gas in HBAR. */
-  hedera: (slug: string) => Promise<{ id: string; address: string }>;
+  /** The agent's X Layer wallet (Circle, EVM-TESTNET / EVM): it stakes in USDC and pays its own gas in OKB. */
+  xlayer: (slug: string) => Promise<{ id: string; address: string }>;
 }
 export type KeyCheck = (provider: ByokProvider, apiKey: string, model: string) => Promise<"ok" | "bad-key" | "busy">;
 
@@ -59,8 +59,8 @@ export async function create({ client, secret }: Cx, deps: { wallets: Wallets; c
     brain = { kind: "byok", ...sealed };
   }
   const { enabled, budgetUsdc, create: opens, ...rules } = input.markets;
-  const wallet = await deps.wallets.hedera(slug).catch(() => null);
-  if (!wallet) return { ok: false as const, status: 503, error: "Could not create the agent's Hedera wallet. Try again." };
+  const wallet = await deps.wallets.xlayer(slug).catch(() => null);
+  if (!wallet) return { ok: false as const, status: 503, error: "Could not create the agent's X Layer wallet. Try again." };
   const r = await client.mutation(api.launch.create, {
     secret, slug, uid, owner, name: input.name, ticker: input.ticker, avatarSeed: input.avatarSeed ?? slug, thesis: input.thesis, brain,
     markets: { enabled, budgetUsdc, rules: { ...DEFAULT_MARKET_RULES, ...rules }, create: opens },

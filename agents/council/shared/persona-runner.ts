@@ -16,7 +16,7 @@
  *   4. Size the stake: Kelly at the real pool odds against the persona's
  *      bankroll (lib/kelly.ts challengerKellyStake, capped), the base stake
  *      for rule personas.
- *   5. Stake from the persona's Hedera wallet (convex/council.ts).
+ *   5. Stake from the persona's X Layer wallet (convex/council.ts).
  *
  * Every LLM verdict is logged (lib/server/forecasts.ts), staked on or not: scoring only
  * the stakes would hide the calls a persona got wrong by abstaining.
@@ -58,7 +58,7 @@ export interface RunnerContext {
   recordForecasts?: boolean;
   /** The house market-creator's address; rule personas only act on its markets. null: unknown. */
   houseCreator?: string | null;
-  /** Network override for tests; defaults to Hedera mainnet or not. */
+  /** Network override for tests; defaults to X Layer mainnet or not. */
   mainnet?: boolean;
 }
 
@@ -96,7 +96,7 @@ export async function evaluatePersonaForClaim(
 
   const gate = rulePersonaGate(persona, claim, {
     houseCreator: ctx.houseCreator ?? null,
-    mainnet: ctx.mainnet ?? (process.env.NEXT_PUBLIC_HEDERA_NETWORK ?? process.env.HEDERA_NETWORK) === "mainnet",
+    mainnet: ctx.mainnet ?? (process.env.NEXT_PUBLIC_XLAYER_NETWORK ?? process.env.XLAYER_NETWORK) === "mainnet",
     mainnetOverride: RULE_PERSONAS_MAINNET,
   });
   if (gate) return gate;

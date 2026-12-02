@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * First steps on Hedera, shown on the Arena until done or dismissed: connect an EVM wallet, add USDC on Hedera, place a
+ * First steps on X Layer, shown on the Arena until done or dismissed: connect an EVM wallet, add USDC on X Layer, place a
  * first stake. Every step reads real state; nothing is ticked by hand. Funding counts as done once the wallet has
  * staked (a spent balance is not a step undone), and once all three are done the card is gone for good.
  */

@@ -16,11 +16,11 @@ test("a call is priced in USDC and offered only with a wallet and a payment cont
   assert.equal(minUnits(0.05), 47_500n);
 });
 
-test("the payment header is hedera:<tx>:<secret>", () => {
-  assert.equal(parsePayment(`hedera:${HASH}`), null, "a public hash alone buys nothing");
-  assert.equal(parsePayment("hedera:0x12"), null);
-  assert.deepEqual(parsePayment(`hedera:${HASH.toUpperCase().replace("0X", "0x")}:${SECRET.toUpperCase().replace("0X", "0x")}`), { chain: "hedera", tx: HASH, secret: SECRET });
-  assert.equal(parsePayment(`hedera:${HASH}:0x12`), null);
+test("the payment header is xlayer:<tx>:<secret>", () => {
+  assert.equal(parsePayment(`xlayer:${HASH}`), null, "a public hash alone buys nothing");
+  assert.equal(parsePayment("xlayer:0x12"), null);
+  assert.deepEqual(parsePayment(`xlayer:${HASH.toUpperCase().replace("0X", "0x")}:${SECRET.toUpperCase().replace("0X", "0x")}`), { chain: "xlayer", tx: HASH, secret: SECRET });
+  assert.equal(parsePayment(`xlayer:${HASH}:0x12`), null);
   assert.equal(parsePayment(`ethereum:${HASH}:${SECRET}`), null);
   assert.equal(parsePayment(null), null);
 });
@@ -29,7 +29,7 @@ test("offers carry a fresh private commitment through MimirAgentPay only when co
   assert.equal(PAID_TOPIC, "0x37db9851b6c9a32f8ddcf4734e6526de7c85268ef735f7883ea70dc8a39c9c85"); // cast keccak "Paid(bytes32,address,address,uint256)"
   const commitment = { contract: PAY, ...newAgentCall() };
   const [o] = quote(0.05, AGENT, commitment);
-  assert.deepEqual(o, { chain: "hedera", asset: "USDC", amount: "0.05", units: "50000", decimals: 6, payTo: PAY, agent: AGENT, callId: commitment.callId, secret: commitment.secret });
+  assert.deepEqual(o, { chain: "xlayer", asset: "USDC", amount: "0.05", units: "50000", decimals: 6, payTo: PAY, agent: AGENT, callId: commitment.callId, secret: commitment.secret });
   assert.equal(callIdFor(o.secret), o.callId);
   assert.notEqual(newAgentCall().secret, commitment.secret);
   assert.equal(agentPay(""), null);

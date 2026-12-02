@@ -21,10 +21,10 @@ const market = {
 };
 
 test("card requests are validated", () => {
-  assert.deepEqual(q("won", "kind=vs&id=12&side=2"), { type: "won", chain: "hedera", kind: "vs", id: 12, side: 2 });
-  assert.deepEqual(q("new", "kind=pool&id=3&v=1"), { type: "new", chain: "hedera", kind: "pool", id: 3, side: 0 });
+  assert.deepEqual(q("won", "kind=vs&id=12&side=2"), { type: "won", chain: "xlayer", kind: "vs", id: 12, side: 2 });
+  assert.deepEqual(q("new", "kind=pool&id=3&v=1"), { type: "new", chain: "xlayer", kind: "pool", id: 3, side: 0 });
   // An unknown chain is refused.
-  assert.deepEqual(q("new", "kind=pool&id=3&chain=hedera"), { type: "new", chain: "hedera", kind: "pool", id: 3, side: 0 });
+  assert.deepEqual(q("new", "kind=pool&id=3&chain=xlayer"), { type: "new", chain: "xlayer", kind: "pool", id: 3, side: 0 });
   assert.equal(q("new", "kind=pool&id=3&chain=sol"), null, "unknown chain");
   assert.equal(q("winning", "kind=vs&id=1"), null, "unknown type");
   assert.equal(q("new", "kind=evm&id=1"), null, "unknown kind");

@@ -16,7 +16,7 @@ import { secretMatches } from "../lib/internal-secrets";
 import { fenceUntrusted } from "../lib/prompt-safety";
 import { serverMarketChains } from "../lib/chains/registry";
 
-/** A council persona: Mimir's own agent, its Hedera wallet in lib/launch/council.json, Mimir's brain. */
+/** A council persona: Mimir's own agent, its X Layer wallet in lib/launch/council.json, Mimir's brain. */
 function councilAgent(slug: string) {
   if (!Object.hasOwn(COUNCIL_AGENTS, slug)) return null;
   const c = COUNCIL_AGENTS[slug];
@@ -27,7 +27,7 @@ function councilAgent(slug: string) {
 type Result = { ok: true; answer: string; agent: string; chain: PayChain; tx: string } | { ok: false; status: number; error: string };
 
 export const call = action({
-  args: { secret: v.string(), slug: v.string(), prompt: v.string(), chain: v.literal("hedera"), tx: v.string(), callSecret: v.optional(v.string()) },
+  args: { secret: v.string(), slug: v.string(), prompt: v.string(), chain: v.literal("xlayer"), tx: v.string(), callSecret: v.optional(v.string()) },
   handler: async (ctx, { secret, slug, prompt, chain, tx, callSecret }): Promise<Result> => {
     await ctx.runQuery(internal.marketDeployment.check, {});
     if (!secretMatches("launch", secret)) throw new Error("not allowed");

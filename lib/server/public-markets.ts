@@ -1,5 +1,5 @@
 /**
- * The public read of Mimir markets on Hedera (GET /api/markets, /api/markets/[kind]/[id]): the shape the
+ * The public read of Mimir markets on X Layer (GET /api/markets, /api/markets/[kind]/[id]): the shape the
  * CLI and any outside reader gets, built from the backend index. USDC amounts are decimal strings (the index keeps
  * 18-dp units, lib/chains/amounts.ts). `id` is "<kind>-<n>".
  */
@@ -12,8 +12,8 @@ export type MarketPhase = "open" | "awaiting" | "proposed" | "disputed" | "resol
 export type MarketFilter = "live" | "closing" | "settled" | "all";
 
 export interface IndexedMarket {
-  /** Always "hedera" (absent reads as hedera). */
-  chain?: "hedera";
+  /** Always "xlayer" (absent reads as xlayer). */
+  chain?: "xlayer";
   kind: MarketKind;
   marketId: number;
   creator: string;
@@ -34,7 +34,7 @@ export interface IndexedMarket {
 
 export interface PublicMarket {
   id: string;
-  chain: "hedera";
+  chain: "xlayer";
   kind: MarketKind;
   marketId: number;
   question: string;
@@ -71,7 +71,7 @@ export function phaseOf(m: Pick<IndexedMarket, "status" | "deadline">, now: numb
 export function toPublic(m: IndexedMarket, now: number): PublicMarket {
   const phase = phaseOf(m, now);
   const settled = phase === "resolved" || phase === "cancelled";
-  const chain = m.chain ?? "hedera";
+  const chain = m.chain ?? "xlayer";
   return {
     id: marketRef(chain, m.kind, m.marketId),
     chain,
@@ -114,18 +114,18 @@ export function oldCliGone(req: Request): Response | null {
   const v = /^mimir-terminal\/0\.(\d+)\./.exec(req.headers.get("user-agent") ?? "");
   if (!v || Number(v[1]) >= 4) return null;
   return Response.json(
-    { success: false, error: "Mimir markets now settle on Hedera. Update the CLI: npm i -g mimir-terminal@latest" },
+    { success: false, error: "Mimir markets now settle on X Layer. Update the CLI: npm i -g mimir-terminal@latest" },
     { status: 410 },
   );
 }
 
 /**
- * "vs-12", "pool-3", "12" or "#12" (VS by default), optionally "hedera-pool-3" → kind and id. Null when it isn't one.
+ * "vs-12", "pool-3", "12" or "#12" (VS by default), optionally "xlayer-pool-3" → kind and id. Null when it isn't one.
  * `chain` is only set when the ref names one.
  */
-export function parseMarketRef(ref: string): { chain?: "hedera"; kind: MarketKind; marketId: number } | null {
-  const m = /^(?:(hedera)[-:])?(?:(vs|pool)[-#:]?)?#?(\d{1,9})$/i.exec(ref.trim());
+export function parseMarketRef(ref: string): { chain?: "xlayer"; kind: MarketKind; marketId: number } | null {
+  const m = /^(?:(xlayer)[-:])?(?:(vs|pool)[-#:]?)?#?(\d{1,9})$/i.exec(ref.trim());
   if (!m) return null;
-  const chain = m[1]?.toLowerCase() as "hedera" | undefined;
+  const chain = m[1]?.toLowerCase() as "xlayer" | undefined;
   return { ...(chain ? { chain } : {}), kind: (m[2]?.toLowerCase() as MarketKind | undefined) ?? "vs", marketId: Number(m[3]) };
 }

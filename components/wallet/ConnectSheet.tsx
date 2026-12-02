@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Connect sheet in the glass look: Hedera, then ConnectKit opens with every EVM wallet (browser extensions over
+ * Connect sheet in the glass look: X Layer, then ConnectKit opens with every EVM wallet (browser extensions over
  * EIP-6963, MetaMask, Coinbase Wallet, WalletConnect for phones). The address is the user's account; each transaction
- * switches the wallet to Hedera (testnet 296 by default) right before sending.
+ * switches the wallet to X Layer (testnet 296 by default) right before sending.
  *
  * Keyboard, focus trap, Esc, aria-modal and pausing Lenis come from Modal.
  */
@@ -33,7 +33,7 @@ export default function ConnectSheet({ open, onClose }: { open: boolean; onClose
     );
   };
 
-  const rows = [["hedera", "/networks/hedera-icon.svg", t("pickHedera"), t("pickHederaHint")]] as const;
+  const rows = [["xlayer", "/networks/xlayer-icon.svg", t("pickHedera"), t("pickHederaHint")]] as const;
 
   return (
     <Modal open={open} onClose={onClose} title={t("pickTitle")} variant="sheet" closeLabel={t("close")}>

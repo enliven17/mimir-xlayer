@@ -21,7 +21,7 @@ async function load(chain: string, kind: string, id: string) {
 export async function generateMetadata({ params }: { params: Params }) {
   const { chain, kind, id } = await params;
   const m = await load(chain, kind, id);
-  const path = marketPath("hedera", kind as "vs" | "pool", id);
+  const path = marketPath("xlayer", kind as "vs" | "pool", id);
   if (!m) return pageMeta({ path, title: "Market · Mimir Markets", description: "A prediction market on Mimir.", index: false });
   const when = new Date(m.deadline * 1000).toUTCString().slice(5, 22);
   const state = m.phase === "resolved" ? "Settled" : m.phase === "cancelled" ? "Cancelled" : m.phase === "open" ? "Open" : "Settling";

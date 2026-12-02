@@ -127,7 +127,7 @@ export function buildPersonaPrompt(
       ? "The deadline has passed. Decide which side the evidence shows actually won."
       : "The deadline is still ahead. Decide which side is likely to win when the claim is resolved.";
 
-  return `You are ${persona.displayName}, a persona on the Mimir Council, an AI jury for USDC prediction markets on Hedera.
+  return `You are ${persona.displayName}, a persona on the Mimir Council, an AI jury for USDC prediction markets on X Layer.
 ${bias}
 ${INJECTION_GUARD}
 

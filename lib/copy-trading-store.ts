@@ -299,7 +299,7 @@ export function usageFromPositions(positions: CopiedPosition[], now = Date.now()
 export async function loadUsage(
   permissionId: string,
   now = Date.now(),
-  /** The state and winner of the markets copied into (the Hedera index); unknown markets count as still at risk. */
+  /** The state and winner of the markets copied into (the X Layer index); unknown markets count as still at risk. */
   stateOf: (claimIds: number[]) => Promise<Map<number, { state: number; winnerSide: number }>> = async () => new Map(),
 ): Promise<CopyUsage> {
   // Executed copies plus prepared ones not yet reported (and not expired).

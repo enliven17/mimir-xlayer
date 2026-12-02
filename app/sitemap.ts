@@ -4,7 +4,7 @@ import { marketPath } from "@/lib/chains/links";
 import { absolute } from "@/lib/seo";
 import { arcMarketList } from "@/lib/server/market-index";
 
-/** Public pages plus every Hedera market from the backend index (refreshed hourly). */
+/** Public pages plus every X Layer market from the backend index (refreshed hourly). */
 export const revalidate = 3600;
 
 const PAGES: Array<[path: string, priority: number, freq: MetadataRoute.Sitemap[number]["changeFrequency"]]> = [
@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const markets = await arcMarketList().catch(() => []);
   return [
     ...pages,
-    ...markets.map((m: { chain: "hedera"; kind: "vs" | "pool"; marketId: number; createdAt: number; deadline: number }) => ({
+    ...markets.map((m: { chain: "xlayer"; kind: "vs" | "pool"; marketId: number; createdAt: number; deadline: number }) => ({
       url: absolute(marketPath(m.chain, m.kind, m.marketId)),
       lastModified: new Date(Math.max(m.createdAt, Math.min(m.deadline, Date.now() / 1000)) * 1000),
       changeFrequency: "hourly" as const,

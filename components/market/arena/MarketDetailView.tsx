@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /arena/hedera/<kind>/<id>: one market on Hedera, live from Convex. The
+ * /arena/xlayer/<kind>/<id>: one market on X Layer, live from Convex. The
  * question, both sides with their money, time left or the verdict, the stake
  * box while betting is open, and who is in.
  */
@@ -58,7 +58,7 @@ function useWide(): boolean {
   return wide;
 }
 
-export default function MarketDetailView({ chain = "hedera", kind, marketId }: { chain?: MarketChainId; kind: ArcMarketKind; marketId: number }) {
+export default function MarketDetailView({ chain = "xlayer", kind, marketId }: { chain?: MarketChainId; kind: ArcMarketKind; marketId: number }) {
   // Right after the creator opened it (MarketCreateForm sends ?new=1): the share prompt instead of the small buttons.
   const [fresh, setFresh] = useState(false);
   useEffect(() => setFresh(new URLSearchParams(window.location.search).get("new") === "1"), []);

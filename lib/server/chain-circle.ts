@@ -1,10 +1,10 @@
 /**
  * Market calls from Circle developer-controlled wallets (Mimir's agents: council, house creator, launch agents, copy
- * wallets) on Hedera. Amounts in index units (18 dp, lib/chains/amounts.ts).
+ * wallets) on X Layer. Amounts in index units (18 dp, lib/chains/amounts.ts).
  *
- * Circle has no contractExecution or transfer API on Hedera (its generic EVM chain): every call, USDC transfers
+ * Circle has no contractExecution or transfer API on X Layer (its generic EVM chain): every call, USDC transfers
  * included, is built here, signed by Circle and broadcast by us (lib/server/circle-sign.ts). An approve(exact) goes
- * first when the wallet's allowance falls short; the approve and the call are two transactions. Gas is HBAR from the
+ * first when the wallet's allowance falls short; the approve and the call are two transactions. Gas is OKB from the
  * same wallet, which Mimir (or the owner) funds; there is no gas station.
  *
  * Node only (Circle's entity-secret encryption). Imported with relative paths by the Convex actions.
@@ -77,7 +77,7 @@ export async function createdMarketId(chain: MarketChain, kind: "vs" | "pool", t
 /** USDC a wallet holds, index units. */
 export const walletUsdcWei = (chain: MarketChain, address: string) => usdcBalanceWei(chain, address as Address);
 
-/** The wallet's HBAR for gas, wei. */
+/** The wallet's OKB for gas, wei. */
 export const walletGasWei = (chain: MarketChain, address: string) => chainPublicClient(chain).getBalance({ address: address as Address });
 
 /** Send USDC (index units, floored to 6 dp) from a Circle wallet to `to`: a signed ERC-20 transfer. */
@@ -86,7 +86,7 @@ export function circleSendUsdc(chain: MarketChain, w: Wallet, to: Address, wei: 
   return circleSignAndSend(chain, w, transferCall(chain, to, micro));
 }
 
-/** Send HBAR (wei) from a Circle wallet to `to`: a signed plain value transfer. */
+/** Send OKB (wei) from a Circle wallet to `to`: a signed plain value transfer. */
 export function circleSendGas(chain: MarketChain, w: Wallet, to: Address, wei: bigint): Promise<Hex> {
   // The relay takes value in 18-dp weibars but only whole tinybars (1e10 weibars): anything finer is refused.
   const tinybars = (wei / 10_000_000_000n) * 10_000_000_000n;

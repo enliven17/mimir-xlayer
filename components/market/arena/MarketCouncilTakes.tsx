@@ -89,7 +89,7 @@ function Carousel({ children, count }: { children: ReactNode; count: number }) {
   );
 }
 
-export default function MarketCouncilTakes({ chain = "hedera", kind, marketId, labelA, labelB }: { chain?: MarketChainId; kind: ArcMarketKind; marketId: number; labelA: string; labelB: string }) {
+export default function MarketCouncilTakes({ chain = "xlayer", kind, marketId, labelA, labelB }: { chain?: MarketChainId; kind: ArcMarketKind; marketId: number; labelA: string; labelB: string }) {
   const takes = useQuery(api.councilDb.forMarket, { chain, kind, marketId });
   const initialTake = useQuery(api.councilDb.takeFor, { chain, kind, marketId });
   const opinions = useQuery(api.councilOpinions.forMarket, { chain, kind, marketId });

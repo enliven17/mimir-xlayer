@@ -3,7 +3,7 @@
 /**
  * Header wallet chip (`.wallet-chip` / `.wallet-menu`). Disconnected: a glass "Connect" pill that opens the
  * connect sheet. Connected: the EVM wallet's short address in mono with a chevron; the menu holds its USDC on every
- * enabled market chain (with its HBAR for gas), copy address, explorer and disconnect.
+ * enabled market chain (with its OKB for gas), copy address, explorer and disconnect.
  *
  * Keyboard: the menu opens on Enter/Space/ArrowDown and focuses its first
  * item, arrows move between items, Esc closes and returns focus to the chip,
@@ -33,7 +33,7 @@ export default function WalletChip({ className = "" }: { className?: string }) {
   const { open: openSheet, warm: warmSheet } = useWalletSheet();
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  /** Per enabled chain: USDC in 6-dp units and HBAR in wei; null = not read yet. */
+  /** Per enabled chain: USDC in 6-dp units and OKB in wei; null = not read yet. */
   const [balances, setBalances] = useState<Partial<Record<MarketChainId, { usdc: bigint | null; gas: bigint | null }>>>({});
   const rootRef = useRef<HTMLDivElement>(null);
   const chipRef = useRef<HTMLButtonElement>(null);

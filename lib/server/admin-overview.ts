@@ -1,6 +1,6 @@
 /**
  * Everything the admin panel shows, gathered on the server in one pass: the backend's own read (convex/admin.ts),
- * Hedera (contracts, balances, solvency), the app records in the backend, Telegram and the RPCs. Each probe is timed and
+ * X Layer (contracts, balances, solvency), the app records in the backend, Telegram and the RPCs. Each probe is timed and
  * fails on its own, so one dead service shows as red instead of blanking the page. Read-only; no secret values leave
  * this module, only whether they are set.
  */
@@ -23,7 +23,7 @@ export interface Probe<T> {
 }
 
 const TIMEOUT_MS = 8_000;
-/** Below this many USDC an operating wallet is flagged: it stakes (gas is HBAR). */
+/** Below this many USDC an operating wallet is flagged: it stakes (gas is OKB). */
 const LOW_USDC = 1;
 
 async function probe<T>(fn: () => Promise<T>): Promise<Probe<T>> {
@@ -158,7 +158,7 @@ function siteKeys() {
   const names = [
     "MIMIR_STORE_SECRET", "MIMIR_EVENTS_SECRET", "MIMIR_ADMIN_SECRET", "MIMIR_INTERNAL_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET",
     "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "TYPESAFE_API_KEY", "CMC_API_KEY",
-    "HEDERA_RPC", "NEXT_PUBLIC_POSTHOG_KEY",
+    "XLAYER_RPC", "NEXT_PUBLIC_POSTHOG_KEY",
   ];
   return Object.fromEntries(names.map((n) => [n, Boolean(process.env[n]?.trim())]));
 }
@@ -199,7 +199,7 @@ export async function adminOverview() {
 
   const lag = b?.cursorBlock != null && chainHead.data != null ? chainHead.data - b.cursorBlock : null;
   // Expected cadence per job (crons.ts); a heartbeat older than 3 periods is stale.
-  const JOBS: Record<string, number> = { "hedera-sync": 1, "oracle": 5, "council": 30, "creator": 120 };
+  const JOBS: Record<string, number> = { "xlayer-sync": 1, "oracle": 5, "council": 30, "creator": 120 };
   const jobs = Object.entries(JOBS).map(([name, every]) => {
     const at = b?.heartbeats.find((h) => h.name === name)?.at ?? null;
     const ago = at ? minutes(nowMs - at) : null;
@@ -215,13 +215,13 @@ export async function adminOverview() {
   const status: Array<{ name: string; health: Health; note: string }> = [
     { name: "Backend", health: be.ok ? "ok" : "down", note: be.ok ? `${be.ms} ms` : be.error ?? "" },
     { name: "Indexer", health: lag === null ? "warn" : lag > 600 ? "down" : lag > 120 ? "warn" : "ok", note: lag === null ? "unknown" : `${lag} blocks behind` },
-    ...jobs.filter((j) => j.name !== "hedera-sync").map((j) => ({
+    ...jobs.filter((j) => j.name !== "xlayer-sync").map((j) => ({
       name: j.name.replace(/^./, (c) => c.toUpperCase()),
       health: j.health,
       note: j.lastAt ? `${Math.round(minutes(nowMs - j.lastAt))} min ago` : "no heartbeat yet",
     })),
     { name: "Oracle queue", health: oracleStuck > 0 ? "warn" : "ok", note: `${b?.oracle.waiting ?? "?"} waiting · ${oracleStuck} retried 5+ times` },
-    { name: "Hedera RPC", health: chainHead.ok ? "ok" : "down", note: chainHead.ok ? `block ${chainHead.data}` : chainHead.error ?? "" },
+    { name: "X Layer RPC", health: chainHead.ok ? "ok" : "down", note: chainHead.ok ? `block ${chainHead.data}` : chainHead.error ?? "" },
     { name: "Database", health: db.ok ? "ok" : "down", note: db.ok ? `${db.ms} ms` : db.error ?? "" },
     { name: "Telegram", health: tg.ok ? (tg.data?.lastError ? "warn" : "ok") : "down", note: tg.ok ? (tg.data?.webhook ? "webhook" : "polling") : tg.error ?? "" },
     { name: "Wallets", health: !walletBalances.ok ? "warn" : lowWallets ? "warn" : "ok", note: lowWallets ? `${lowWallets} below ${LOW_USDC} USDC` : "funded" },

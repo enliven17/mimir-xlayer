@@ -1,5 +1,5 @@
 import { assertMarketDeployment } from "./marketDeploymentGuard";
-// Mimir Launch: agent machinery shared by the Hedera actions (internal only). The lease keeps one spender per agent
+// Mimir Launch: agent machinery shared by the X Layer actions (internal only). The lease keeps one spender per agent
 // wallet at a time: an agent opening a market (convex/launchMarkets.ts) and the owner's withdrawal
 // (convex/launch.ts leaseForOwner) never send from the same Circle wallet at once.
 import { v } from "convex/values";

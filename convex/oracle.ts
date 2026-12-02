@@ -1,6 +1,6 @@
 "use node";
 
-// The oracle as a Convex cron step on Hedera (lib/chains/registry.ts). Each tick, from the index (markets.oracleWork):
+// The oracle as a Convex cron step on X Layer (lib/chains/registry.ts). Each tick, from the index (markets.oracleWork):
 //   decide   past-deadline markets: agents/oracle/decide.ts (resolver spec, deadline prices, evidence + LLM, tiers),
 //            then propose on chain with evidenceHash = sha256(audit bundle); the bundle is kept in arcVerdicts
 //   finalize proposals whose dispute window has closed
@@ -9,8 +9,8 @@
 // While a contract is paused (the owner's emergency stop), skip proposals, finalizations and contested winner payouts.
 // Expired proposals can refund after their full grace, and pool refunds remain payable while paused.
 // A deferred or failed decision is retried with exponential backoff (lib/oracle-queue.ts). Disputes go to the owner (the arbiter), not here.
-// One market is one pool on Hedera, decided once here.
-// Env: ORACLE_KEY (the contracts' oracle EOA; it pays gas in HBAR, keep it funded), the LLM keys lib/llm.ts reads,
+// One market is one pool on X Layer, decided once here.
+// Env: ORACLE_KEY (the contracts' oracle EOA; it pays gas in OKB, keep it funded), the LLM keys lib/llm.ts reads,
 // the chain env lib/chains/registry.ts serverMarketChains reads.
 import { applyPayoutPolicy } from "../lib/oracle-payout-policy";
 import { createPublicClient, createWalletClient, parseAbi, toHex, type Hex } from "viem";
