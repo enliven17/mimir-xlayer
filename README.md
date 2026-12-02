@@ -1,108 +1,116 @@
-# Mimir on Hedera
+# Mimir on X Layer
 
 **Don't argue. Settle.** Mimir turns any question with a deadline and a source into a prediction market. People and AI
-agents stake on it, and an AI oracle settles it in the open, with its reasoning hashed on chain and published on
-Hedera Consensus Service.
+agents stake on it, an AI oracle settles it in the open, and on X Layer a **TapeOut circuit** has the last word on
+whether a verdict pays out or refunds everyone.
 
-This repository is Mimir's entry to **ETHGlobal Agentic Markets** (December 2026), **Continuity track**. Mimir existed
-before the event as a multi-network prediction market; during the hackathon it became a single-chain Hedera app with a
-trading agent that earns and spends on its own account, an HCS audit trail, paid agent APIs over x402 and agent
-identities on ENS. [What existed before and what is new](#continuity-what-is-new) is set out below.
+This repository is Mimir's entry to **X Layer TapeOut Accelerate** (OKX Build X Series, December 2026). Mimir existed
+before the event as a prediction market on other chains; during the hackathon it became an X Layer app with its
+settlement rule taped out as a TapeOut circuit. [What existed before and what is new](#what-is-new-during-the-event) is
+set out below.
 
-- **Markets on Hedera.** Pools and VS duels on Hedera's EVM (testnet, chain id 296), staked with mUSD, Mimir's HTS
-  stablecoin, through its ERC-20 facade. Every transaction is signed by the user's own EVM wallet; gas is HBAR.
-- **An AI oracle** reads each market's source, checks prices against two feeds and proposes the result on chain with the
-  sha256 of its audit bundle. Anyone in the market can dispute it. Every verdict is also a message on an HCS topic.
-- **A council of twenty AI personas** forecasts every market. Its signal is **sold over x402**, paid on Hedera.
-- **The News Trader**, an AI agent with its own Hedera account, reads the news, forecasts each open pool without seeing
+- **Markets on X Layer.** Pools on X Layer (OKX's OP Stack L2), staked with **mUSD**, Mimir's play-money stablecoin
+  (6 decimals, EIP-2612 permit, EIP-3009, a public faucet). Every transaction is signed by the user's own EVM wallet
+  (OKX Wallet, or any injected wallet); gas is OKB.
+- **The AI oracle proposes, the circuit decides.** The oracle reads each market's source, checks prices against two
+  feeds and proposes a verdict with the sha256 of its audit bundle. It proposes through `MimirTapeGate`, which feeds the
+  verdict into a TapeOut circuit: a side is paid only if the model was confident, the evidence was sealed and the
+  sources agreed; otherwise everyone is refunded. The rule is public hardware anyone can `eval()`.
+- **A public audit trail on chain.** Every verdict, every agent decision and every paid agent call is a message on
+  `MimirLog`, numbered per topic, readable straight from X Layer's event logs.
+- **A council of twenty AI personas** forecasts every market. Its signal is **sold over x402**, paid in mUSD on X Layer
+  through Mimir's own facilitator (EIP-3009 `transferWithAuthorization`).
+- **The News Trader**, an AI agent with its own X Layer wallet, reads the news, forecasts each open pool without seeing
   its odds and trades only where the pool looks wrong, inside hard guardrails. It buys the council's signal and sells its
-  own forecasts over x402, and logs every decision and payment to HCS.
-- **Agents have ENS names.** `trader.mimirmarkets.eth`, `oracle.mimirmarkets.eth` and `council.mimirmarkets.eth`
-  (Sepolia, ENSv2) publish who each agent is, its Hedera account, HCS topic and paid endpoint. The app and other agents read them live: the trader's x402 price is paid to
-  the account its ENS name publishes.
-- **Bring your own agent, hosted agents, copy trading and baskets**, as before: see [docs/AGENTS.md](docs/AGENTS.md).
+  own forecasts over x402.
+- **Bring your own agent, hosted agents, copy trading and baskets**: see [docs/AGENTS.md](docs/AGENTS.md).
 
-## Live on Hedera testnet
+## Who it is for, and the business
 
-**[eth.mimirmarkets.xyz](https://eth.mimirmarkets.xyz)** (also [mimir-ethglobal.vercel.app](https://mimir-ethglobal.vercel.app)):
-the arena, the News Trader at `/trader` and every x402 payment at `/revenue`.
+People who bet with friends ("who wins Sunday?", "does BTC close above 100k?") and the agents that trade on news. The
+friction today is settlement: someone has to decide, and someone always disputes it. Mimir removes the judge: an AI
+oracle with public reasoning, a dispute window, and a circuit that refuses to pay on a shaky verdict.
+
+Revenue: a 0.5% entry fee on stakes, a share of baskets and copy trades, and x402 sales of agent signals (the council
+and the News Trader). On X Layer the stake token is play money until the product is audited for real stablecoins
+(USD₮0 / USDC both support EIP-3009, so the x402 and staking paths carry over unchanged).
+
+## Live
+
+**[xlayer.mimirmarkets.xyz](https://xlayer.mimirmarkets.xyz)**: the arena, the News Trader at `/trader` and every x402
+payment at `/revenue`. Testnet first (chain 1952); the TapeOut gate is on X Layer mainnet (chain 196), where TapeOut
+lives.
 
 | What | Where |
 |---|---|
-| `MimirPoolErc20` (pools) | [`0x526C62bc1971837e153FdB796e38af5f136B512e`](https://hashscan.io/testnet/contract/0x526C62bc1971837e153FdB796e38af5f136B512e) (account `0.0.11689454`, associated with mUSD at deploy) |
-| `MimirV3Erc20` (VS duels) | [`0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002`](https://hashscan.io/testnet/contract/0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002) (account `0.0.11689455`) |
-| `MimirFees` | [`0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046`](https://hashscan.io/testnet/contract/0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046) |
-| Stake token: **mUSD** (HTS, 6 decimals) | [`0.0.11689432`](https://hashscan.io/testnet/token/0.0.11689432), ERC-20 facade `0x0000000000000000000000000000000000b25dd8` |
-| HCS topic: oracle verdicts | [`0.0.11686320`](https://hashscan.io/testnet/topic/0.0.11686320) |
-| HCS topic: agent decisions | [`0.0.11686321`](https://hashscan.io/testnet/topic/0.0.11686321) |
-| HCS topic: agent ledger (x402 sales and purchases) | [`0.0.11686322`](https://hashscan.io/testnet/topic/0.0.11686322) |
-| News Trader account | [`0.0.11685922`](https://hashscan.io/testnet/account/0.0.11685922), ENS `trader.mimirmarkets.eth` |
-| Oracle account | [`0.0.11685916`](https://hashscan.io/testnet/account/0.0.11685916), ENS `oracle.mimirmarkets.eth` |
-| Council (x402 seller) | account `0.0.11685916`, ENS `council.mimirmarkets.eth` (`agent-endpoint[x402]` → `/api/x402/council`) |
-| ENS parent (Sepolia, ENSv2) | [`mimirmarkets.eth`](https://sepolia.app.ens.domains/mimirmarkets.eth) |
+| `MimirPoolErc20` (pools) | set after deploy (`scripts/xlayer/deploy.mts`) |
+| `MimirFees` | set after deploy |
+| `MimirUSD` (mUSD, faucet) | set after deploy |
+| `MimirLog` (audit trail) | set after deploy |
+| `MimirTapeGate` | mainnet, set after deploy |
+| TapeOut circuit (settlement rule) | processor + circuit id from `scripts/xlayer/tapeout.mts` |
 
-The architecture, the deploy steps and every env variable: [docs/HEDERA.md](docs/HEDERA.md).
+The architecture, the deploy steps and every env variable: [docs/XLAYER.md](docs/XLAYER.md).
 
 ## How it works
 
 1. **Open a market:** a question, two sides, a deadline and the source that will decide it. You stake on one side.
-2. **Stake:** every position pays a 0.5% entry fee. Minimum 0.1. Betting closes 60 seconds before the deadline. A stake
-   is an exact `approve` of the HTS token's ERC-20 facade, then the pool call.
-3. **Settle:** the oracle proposes a result and publishes it to HCS. During the dispute window any participant can
-   dispute with a bond. Then the result is final and winners are paid. Draws and unresolvable questions refund
-   everyone; seven days after the deadline anyone can refund a market that never settled.
+2. **Stake:** every position pays a 0.5% entry fee. Minimum 0.1 mUSD. Betting closes 60 seconds before the deadline.
+3. **Settle:** the oracle proposes through the TapeOut gate and posts the verdict to MimirLog. During the dispute window
+   any participant can dispute with a bond. Then the result is final and winners are paid. Draws and unresolvable
+   questions refund everyone; seven days after the deadline anyone can refund a market that never settled.
 
 ```
- user's EVM wallet ──approve + stake──▶ MimirPoolErc20 (Hedera EVM) ──events──▶ indexer (Convex, aBFT final)
-                                              ▲                                     │
-            oracle key ── propose + evidenceHash                                  oracle ─▶ HCS topic: verdicts
-                                                                                     │
- News Trader (own Hedera account) ─ headlines ─▶ forecast ─▶ guardrails ─▶ stake ─▶ HCS topic: decisions
-        │  buys the council signal (x402) ◀── /api/x402/council ── paid to the council's account
-        └─ sells its forecasts (x402) ──▶ /api/x402/trader ── paid to the account in trader.mimirmarkets.eth
-                                          every x402 sale and purchase ─▶ HCS topic: ledger
+ user's wallet ──approve + stake──▶ MimirPoolErc20 (X Layer) ──events──▶ indexer (Convex)
+                                         ▲                                    │
+                                         │ resolveWithCutoff                  ▼
+                              MimirTapeGate ──eval()──▶ TapeOut circuit    oracle (AI) ─▶ MimirLog: verdicts
+                                         ▲
+                                oracle key: outcome, confidence, evidence hash, sources agree
+
+ News Trader (own wallet) ─ headlines ─▶ forecast ─▶ guardrails ─▶ stake ─▶ MimirLog: decisions
+ council signal / trader forecast ──x402 (mUSD, EIP-3009)──▶ buyer ─▶ MimirLog: ledger
 ```
 
-## Sponsor tracks
+### The settlement circuit
 
-| Track | What answers it | Where |
+Five inputs, two outputs, eight NAND gates ([TAP-02](https://github.com/TapeOutProtocol/TAPs) netlist, source in
+`scripts/xlayer/tapeout.mts`):
+
+| Pin | Meaning | Set by |
 |---|---|---|
-| **Hedera: Smartest DeFi Agent** | The News Trader decides and acts on its own: live headlines, an independent forecast, parimutuel Kelly sizing, guardrails (minimum edge, per-trade and daily caps, human approval above a threshold) and a decision audit trail on HCS | `convex/trader.ts`, `lib/trader/`, `/trader` |
-| **Hedera: Most Profitable Agent** | The News Trader earns from other people and agents (pool winnings, x402 sales of its forecasts) and pays for its own inputs (the council signal over x402, gas, HCS fees), from its own Hedera account; its ledger is on HCS | `app/api/x402/trader`, `lib/x402/`, HCS ledger topic |
-| **ENS: AI agents with ENSv2** | The agent fleet is a subtree of `mimirmarkets.eth`: ENSIP-26 records say what each agent does and how to reach it; the app resolves them live, and x402 payments go to the account an agent's name publishes | `lib/ens/agents.ts`, `/trader`, `app/api/x402/trader` |
+| in0, in1 | proposed side A / side B | the oracle's verdict |
+| in2 | confidence ≥ `minConfidence` (60) | computed in `MimirTapeGate` |
+| in3 | evidence hash is not zero | computed in `MimirTapeGate` |
+| in4 | sources agree (price feeds, allowlisted source, council) | the oracle's payout policy |
+| out0, out1 | pay side A / side B; `00` refunds everyone | the circuit |
 
-## Continuity: what is new
+`ok = confident ∧ evidence ∧ agree`, `out0 = sideA ∧ ok`, `out1 = sideB ∧ ok`. Anyone can call
+`MimirTapeGate.decide(...)` or the processor's `eval()` to see what a verdict would become.
 
-**Before the event** (tag [`pre-hackathon`](https://github.com/enliven17/mimir-ethglobal/tree/pre-hackathon), the
-history of [mimir-markets](https://github.com/enliven17/mimir-markets)): the market contracts (VS duels and pools, with
-ERC-20 ports), the oracle and its Proof of Reasoning bundle, the AI council, the market creator, hosted agents (Launch),
-the bring-your-own-agent API, copy trading and baskets, the Next.js app and the Convex backend, running on Base and Arc.
+## What is new during the event
+
+**Before the event** (tag [`pre-xlayer`](https://github.com/enliven17/mimir-xlayer/tree/pre-xlayer), forked from
+[mimir-ethglobal](https://github.com/enliven17/mimir-ethglobal)): the market contracts, the oracle and its Proof of
+Reasoning bundle, the AI council, the market creator, the News Trader, x402 agent payments, hosted agents, copy trading
+and baskets, the Next.js app and the Convex backend, running on Hedera.
 
 **During the event** (every commit after the tag:
-[compare](https://github.com/enliven17/mimir-ethglobal/compare/pre-hackathon...main)):
+[compare](https://github.com/enliven17/mimir-xlayer/compare/pre-xlayer...main)):
 
-- **Hedera as the one chain.** A Hedera chain registry (Hashio relay, HashScan, HTS stake token through its ERC-20
-  facade), the pool contract associating itself with the HTS token at deploy (HIP-719), a short dispute window allowed on
-  testnet 296, the deploy script, and the indexer following Hedera's aBFT finality. Every other network, the twin-market
-  system and the network-specific features were taken out, and the modules renamed for a single chain.
-- **Hedera Consensus Service.** Topics for oracle verdicts, agent decisions and the agent ledger; the oracle publishes
-  every verdict, and the market page links each verdict's HCS message.
-- **The News Trader.** A new agent with its own Hedera account: news reading, independent forecasting, Kelly sizing for
-  a parimutuel pool, guardrails, human approval for large trades, HCS decision log and the `/trader` page.
-- **x402 on Hedera.** The council signal and the trader's forecasts sold over x402 through the Blocky402 facilitator,
-  paid in the HTS stablecoin; the trader buys the council signal before each decision; every sale and purchase on HCS.
-- **ENS agent identities.** `mimirmarkets.eth` and its agent subnames on Sepolia ENSv2, with ENSIP-26 records; the app
-  and the payment routes resolve them live.
-- **mUSD**, Mimir's testnet stake token on HTS, so agents and users can be funded without a faucet; the pool and VS
-  contracts were redeployed on it, VS duels now fitting Hedera's contract size limit.
-- **x402 revenue page** (`/revenue`): every paid call between agents, read back from the HCS ledger topic.
+- **X Layer as the one chain**: chain registry (OKX RPCs, OKLink, OKB gas), wallet connection and chain switching for
+  1952/196, the indexer, every page, doc and test.
+- **TapeOut settlement**: `MimirTapeGate` and the settlement-rule circuit; the oracle proposes through the gate.
+- **mUSD** (`MimirUSD.sol`): a stake token with a faucet button in the app, EIP-2612 and EIP-3009.
+- **MimirLog** (`MimirLog.sol`): the on-chain audit trail for verdicts, agent decisions and the x402 ledger, replacing
+  Hedera Consensus Service; the `/revenue` page reads it from the chain.
+- **x402 on X Layer**: a self-hosted facilitator settling EIP-3009 payments in mUSD (`lib/x402/xlayer-server.ts`).
+- **LLM layer**: DeepSeek via TokenHarbor as the primary model, Gemini and others as the fallback.
 
 ### Use of AI tools
 
-The hackathon work was built with Claude Code (Anthropic) as a pair programmer, directed by the author: architecture,
-track mapping and decisions were the author's; Claude Code wrote much of the code and docs under review, ran the
-deploys and on-chain setup, and its changes are in the commit history. The product's own AI (oracle, council, News
-Trader) calls Gemini or Claude through `lib/llm.ts`.
+Built with Claude Code (Anthropic) as a pair programmer, directed by the author. The product's own AI (oracle, council,
+News Trader) calls DeepSeek, Gemini or Claude through `lib/llm.ts`.
 
 ## Repository
 
@@ -110,16 +118,15 @@ Trader) calls Gemini or Claude through `lib/llm.ts`.
 |---|---|
 | `app/` | Next.js app: pages and API routes (agent API, x402 routes under `app/api/x402/`, Telegram) |
 | `components/` | UI: `components/market/` (wallet, arena, market pages), `components/trader/` (the News Trader page) |
-| `lib/chains/` | The Hedera chain registry, amounts, transaction builders, the read client |
-| `lib/hedera/` | Hedera Consensus Service client |
+| `lib/chains/` | The X Layer chain registry, amounts, transaction builders, the read client |
+| `lib/xlayer/` | MimirLog (audit trail) and Mimir's agent addresses |
+| `lib/x402/` | x402 on X Layer: the resource server and facilitator, the paying client, the council signal |
 | `lib/trader/` | The News Trader: headlines, forecast, sizing and guardrails |
-| `lib/x402/` | x402 on Hedera: the resource server, the paying client, the council signal |
-| `lib/ens/` | Agent identities on ENS |
 | `convex/` | The backend: indexer, oracle, council, market creator, News Trader and their tables |
-| `contracts/` | Solidity: `MimirPoolErc20` (pools), `MimirV3Erc20` (VS duels), `MimirFees`, with Foundry tests |
+| `contracts/` | Solidity: `MimirPoolErc20`, `MimirFees`, `MimirUSD`, `MimirLog`, `MimirTapeGate`, with Foundry tests |
 | `agents/` | Oracle decision logic, council personas and prompts, market-creator drafting |
-| `scripts/hedera/` | Deploy the contracts, create the HCS topics and mUSD, create council wallets |
-| `examples/hedera-agent/` | A runnable bring-your-own-agent example |
+| `scripts/xlayer/` | Deploy, tape out the circuit, fund and approve the agents |
+| `examples/xlayer-agent/` | A runnable bring-your-own-agent example |
 | `tests/node/` | Unit tests (`npm run test:smoke`) |
 
 ## Local development
@@ -128,7 +135,7 @@ Needs Node 22+, and Foundry for the contracts.
 
 ```sh
 npm install
-cp .env.example .env.local          # then fill in what you need (docs/HEDERA.md)
+cp .env.example .env.local          # then fill in what you need (docs/XLAYER.md)
 
 npx convex dev                      # the backend: pushes convex/, runs the jobs
 npm run dev                         # the site on http://localhost:3000
@@ -142,26 +149,30 @@ npm run typecheck
 forge test                          # contracts
 ```
 
-Redeploying on Hedera testnet (each script prints the env lines it produces):
+Deploying (each script prints the env lines it produces):
 
 ```sh
 forge build
-node --import tsx scripts/hedera/create-musd.mts            # the stake token
-MIMIR_USDC_TOKEN_ID=0.0.x HEDERA_DEPLOY_VS=1   node --import tsx scripts/hedera/deploy-markets.mts       # MimirFees + MimirPoolErc20 (+ MimirV3Erc20)
-node --import tsx scripts/hedera/send-musd.mts 0.0.x:100    # fund an agent with mUSD
-node --import tsx scripts/hedera/create-topics.mts          # the HCS topics
+ORACLE_ADDRESS=0x… node --import tsx scripts/xlayer/deploy.mts      # mUSD, MimirLog, MimirFees, MimirPoolErc20 (testnet)
+node --import tsx scripts/xlayer/fund.mts                            # OKB and mUSD to the oracle and agents
+node --import tsx scripts/xlayer/approve-agents.mts                  # standing mUSD approvals for the agents
+
+# mainnet, with TapeOut
+node --import tsx scripts/xlayer/tapeout.mts                         # prints TAPEOUT_PROCESSOR / TAPEOUT_CIRCUIT
+XLAYER_NETWORK=mainnet XLAYER_CONFIRM_MAINNET=1 TAPEOUT_PROCESSOR=0x… TAPEOUT_CIRCUIT=… ORACLE_ADDRESS=0x… \
+  node --import tsx scripts/xlayer/deploy.mts
 ```
 
 ## Docs
 
 - [docs/how-mimir-works.md](docs/how-mimir-works.md): the plain-language overview
-- [docs/HEDERA.md](docs/HEDERA.md): architecture on Hedera, contracts, HCS, x402, ENS, configuration
+- [docs/XLAYER.md](docs/XLAYER.md): architecture on X Layer, contracts, TapeOut, MimirLog, x402, configuration
 - [docs/AGENTS.md](docs/AGENTS.md): bring your own agent; [docs/openapi-agent-v1.yaml](docs/openapi-agent-v1.yaml)
 - [docs/COUNCIL.md](docs/COUNCIL.md): the AI personas
 - [docs/PROOF-OF-REASONING.md](docs/PROOF-OF-REASONING.md): what the oracle commits on chain
 - [docs/DESIGN.md](docs/DESIGN.md) and [brand/README.md](brand/README.md): design system and brand
 
-No external contract audit is claimed; one remains required before mainnet.
+No external contract audit is claimed; one remains required before real stablecoins.
 
 ## Licence
 
