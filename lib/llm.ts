@@ -1,8 +1,10 @@
 /**
  * Provider-agnostic LLM calls for Mimir agents.
  *
- * Providers: Gemini, Claude, Groq, OpenRouter. The primary one is picked from
- * the configured keys (or forced with LLM_PROVIDER=gemini|anthropic|groq|openrouter);
+ * Providers: TokenHarbor (DeepSeek, OpenAI-compatible), Gemini, Claude, Groq,
+ * OpenRouter. TokenHarbor is primary when it has a key, so the free DeepSeek
+ * allowance carries the load and the others are the fallback (or force one with
+ * LLM_PROVIDER=tokenharbor|gemini|anthropic|groq|openrouter);
  * when it fails or sits in a quota cooldown the call falls back through the
  * others that have a key.
  *
@@ -34,9 +36,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createHash } from "node:crypto";
 
-const IS_MAINNET = (process.env.NEXT_PUBLIC_HEDERA_NETWORK ?? process.env.HEDERA_NETWORK) === "mainnet";
+// Mimir on X Layer stakes play-money mUSD even on mainnet: key isolation follows XLAYER_STRICT_KEYS, not the network.
+const IS_MAINNET = process.env.XLAYER_STRICT_KEYS === "1";
 
-export type LLMProvider = "gemini" | "anthropic" | "groq" | "openrouter";
+export type LLMProvider = "tokenharbor" | "gemini" | "anthropic" | "groq" | "openrouter";
+const PROVIDERS: readonly LLMProvider[] = ["tokenharbor", "gemini", "anthropic", "groq", "openrouter"];
+const forcedProvider = (): LLMProvider | undefined => {
+  const f = process.env.LLM_PROVIDER?.toLowerCase() as LLMProvider | undefined;
+  return f && PROVIDERS.includes(f) ? f : undefined;
+};
 
 /** Who is calling: decides which keys a call may spend. */
 export type LLMRole = "oracle" | "council" | "web" | "audit";
@@ -104,19 +112,25 @@ const DEFAULT_ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL?.trim() || overrideF
 const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
 // "openrouter/free" can route to a reasoning model that spends the whole budget thinking and answers nothing.
 const DEFAULT_OPENROUTER_MODEL = process.env.OPENROUTER_MODEL?.trim() || "qwen/qwen3.8-27b:free";
+/** TokenHarbor's free DeepSeek (OpenAI-compatible at TOKENHARBOR_BASE_URL). */
+const DEFAULT_TOKENHARBOR_MODEL = process.env.TOKENHARBOR_MODEL?.trim() || "deepseek-v4.1-flash:free";
+const TOKENHARBOR_BASE_URL = (process.env.TOKENHARBOR_BASE_URL?.trim() || "https://tokenharbor.ai/v1").replace(/\/+$/, "");
 /** The models settlement verdicts may come from, unless SETTLEMENT_MODELS says otherwise. */
 // Gemini quotas are per key per model, so a long list keeps settling when the flash models are busy (503) or
 // spent (429): the lite models answer on the free tier when the others do not. No Pro: the free tier never serves it.
 const SETTLEMENT_DEFAULT_MODELS =
-  "gemini-3.5-flash,gemini-3.8-flash,gemini-flash-latest,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest,claude-sonnet-4-6";
+  "deepseek-v4.1-flash:free,deepseek-v4.1-flash,gemini-3.5-flash,gemini-3.8-flash,gemini-flash-latest,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest,claude-sonnet-4-6";
 
 const GEMINI_QUOTA_COOLDOWN_MS = Number(process.env.LLM_QUOTA_COOLDOWN_MS ?? "300000"); // 5 min
 const GROQ_QUOTA_COOLDOWN_MS = Number(process.env.GROQ_QUOTA_COOLDOWN_MS ?? "2700000"); // 45 min
 const OPENROUTER_QUOTA_COOLDOWN_MS = Number(process.env.OPENROUTER_QUOTA_COOLDOWN_MS ?? "2700000");
+// TokenHarbor's limits are per minute/hour (429 + Retry-After): a short rest, unless the weekly allowance is spent.
+const TOKENHARBOR_QUOTA_COOLDOWN_MS = Number(process.env.TOKENHARBOR_QUOTA_COOLDOWN_MS ?? "120000");
 
 const anthropicClients = new Map<string, Anthropic>();
 const openrouterCooldownByKey = new Map<string, number>();
 const groqCooldownByKey = new Map<string, number>();
+const tokenharborCooldownByKey = new Map<string, number>();
 /** `${keyId}|${model}` → until: Gemini limits are per key per model. */
 const geminiCooldownByCombo = new Map<string, number>();
 
@@ -225,10 +239,18 @@ function openrouterKeys(): string[] {
   return splitList(process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_API_KEYS);
 }
 
-/** SETTLEMENT_MODELS (comma list): Gemini and Claude ids only, never Gemma or ":free". */
+function tokenharborKeys(): string[] {
+  return splitList(process.env.TOKENHARBOR_API_KEY, process.env.TOKENHARBOR_API_KEYS);
+}
+
+/**
+ * SETTLEMENT_MODELS (comma list): Gemini, Claude and DeepSeek (TokenHarbor) ids only, never Gemma. A ":free" id is
+ * allowed for DeepSeek alone: TokenHarbor names the exact model that answered, unlike a free router.
+ */
 export function settlementModels(): string[] {
   return splitList(process.env.SETTLEMENT_MODELS?.trim() || SETTLEMENT_DEFAULT_MODELS).filter((m) => {
     const l = m.toLowerCase();
+    if (l.startsWith("deepseek")) return true;
     return (l.startsWith("gemini") || l.startsWith("claude")) && !l.includes("gemma") && !l.includes(":free");
   });
 }
@@ -286,6 +308,7 @@ export function extractJson(text: string, prefer?: "{" | "["): string | null {
 }
 
 function hasKey(provider: LLMProvider, scope: KeyScope): boolean {
+  if (provider === "tokenharbor") return scope.role !== "audit" && tokenharborKeys().length > 0;
   if (provider === "gemini") return geminiKeysFor(scope).length > 0;
   // Groq and OpenRouter keys are shared by definition: never the oracle's.
   if (provider === "groq") return scope.role !== "oracle" && groqKeys().length > 0;
@@ -308,17 +331,22 @@ function cooldown(provider: LLMProvider, scope: KeyScope, geminiModels: string[]
     const keys = openrouterKeys().map((k) => remaining(openrouterCooldownByKey.get(k) ?? 0));
     return keys.length === 0 || keys.some((c) => c === 0) ? 0 : Math.min(...keys);
   }
+  if (provider === "tokenharbor") {
+    const keys = tokenharborKeys().map((k) => remaining(tokenharborCooldownByKey.get(k) ?? 0));
+    return keys.length === 0 || keys.some((c) => c === 0) ? 0 : Math.min(...keys);
+  }
   return 0;
 }
 
 export function activeLLMProvider(keyEnv?: string): LLMProvider {
-  const forced = process.env.LLM_PROVIDER?.toLowerCase();
-  if (forced === "gemini" || forced === "anthropic" || forced === "groq" || forced === "openrouter") return forced;
+  const forced = forcedProvider();
+  if (forced) return forced;
+  if (tokenharborKeys().length > 0) return "tokenharbor";
   if (geminiKeyFor(keyEnv)) return "gemini";
   if (process.env.ANTHROPIC_API_KEY?.trim()) return "anthropic";
   if (groqKeys().length > 0) return "groq";
   if (openrouterKeys().length > 0) return "openrouter";
-  throw new Error("No LLM API key configured. Set GEMINI_API_KEY, ANTHROPIC_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY.");
+  throw new Error("No LLM API key configured. Set TOKENHARBOR_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY.");
 }
 
 export function activeLLMModel(keyEnv?: string): string {
@@ -329,6 +357,7 @@ function modelFor(provider: LLMProvider, geminiModel?: string): string {
   if (provider === "gemini") return geminiModel ?? DEFAULT_GEMINI_MODEL;
   if (provider === "groq") return DEFAULT_GROQ_MODEL;
   if (provider === "openrouter") return DEFAULT_OPENROUTER_MODEL;
+  if (provider === "tokenharbor") return DEFAULT_TOKENHARBOR_MODEL;
   return DEFAULT_ANTHROPIC_MODEL;
 }
 
@@ -339,6 +368,7 @@ export function activeLLMKeyFingerprint(keyEnv?: string): string {
     provider === "gemini" ? geminiKeyFor(keyEnv)
     : provider === "groq" ? groqKeys()[0]
     : provider === "openrouter" ? openrouterKeys()[0]
+    : provider === "tokenharbor" ? tokenharborKeys()[0]
     : process.env.ANTHROPIC_API_KEY
   )?.trim() ?? "";
   return key ? `sha256:${keyId(key)}` : "(missing)";
@@ -353,20 +383,17 @@ type ChainOpts = Pick<CallLLMOptions, "keyEnv" | "noFreeRouter" | "role" | "sett
  */
 export function providerChain(opts: ChainOpts = {}): LLMProvider[] {
   const scope = scopeOf(opts);
-  const forced = process.env.LLM_PROVIDER?.toLowerCase();
-  const primary: LLMProvider | undefined =
-    forced === "gemini" || forced === "anthropic" || forced === "groq" || forced === "openrouter"
-      ? forced
-      : (["gemini", "anthropic", "groq", "openrouter"] as const).find((p) => hasKey(p, scope));
+  const primary: LLMProvider | undefined = forcedProvider() ?? PROVIDERS.find((p) => hasKey(p, scope));
   const order: LLMProvider[] =
     opts.preferFree && !opts.settlement
-      ? ["groq", "openrouter", "gemini", "anthropic"]
-      : [...(primary ? [primary] : []), "groq", "anthropic", "gemini", "openrouter"];
+      ? ["tokenharbor", "groq", "openrouter", "gemini", "anthropic"]
+      : [...(primary ? [primary] : []), "tokenharbor", "gemini", "groq", "anthropic", "openrouter"];
   return order.filter((p, i) => {
     if (order.indexOf(p) !== i || !hasKey(p, scope)) return false;
     if (scope.role === "audit" && p !== "gemini" && p !== "anthropic") return false;
     if (opts.noFreeRouter && p === "openrouter" && (DEFAULT_OPENROUTER_MODEL === "openrouter/free" || DEFAULT_OPENROUTER_MODEL.endsWith(":free"))) return false;
     if (opts.settlement) {
+      if (p === "tokenharbor") return isSettlementModel(DEFAULT_TOKENHARBOR_MODEL);
       if (p === "gemini") return geminiModelsFor(undefined, true).length > 0;
       if (p === "anthropic") return anthropicModelFor(true) !== null;
       return false;
@@ -430,6 +457,7 @@ export async function callLLMWithMeta(prompt: string, opts: CallLLMOptions = {})
         p === "gemini" ? await callGemini(prompt, o)
         : p === "groq" ? { text: await callGroq(prompt, o), model: DEFAULT_GROQ_MODEL }
         : p === "openrouter" ? { text: await callOpenRouter(prompt, o), model: DEFAULT_OPENROUTER_MODEL }
+        : p === "tokenharbor" ? await callTokenHarbor(prompt, o)
         : await callAnthropic(prompt, o);
       lastCall = { provider: p, model };
       return { text, provider: p, model };
@@ -615,6 +643,44 @@ async function callOpenRouter(prompt: string, o: CallOpts): Promise<string> {
     return out;
   }
   throw lastError ?? new Error("OpenRouter: every key is cooling down");
+}
+
+// ── TokenHarbor (DeepSeek, OpenAI-compatible) ─────────────────────────────────
+async function callTokenHarbor(prompt: string, o: CallOpts): Promise<{ text: string; model: string }> {
+  let lastError: Error | null = null;
+  for (const apiKey of tokenharborKeys()) {
+    if (remaining(tokenharborCooldownByKey.get(apiKey) ?? 0) > 0) continue;
+    const body: Record<string, unknown> = {
+      model: DEFAULT_TOKENHARBOR_MODEL,
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: o.maxTokens,
+      temperature: o.temperature,
+    };
+    if (o.jsonOnly) body.response_format = { type: "json_object" };
+    const res = await fetch(`${TOKENHARBOR_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) {
+      const text = (await res.text()).slice(0, 300);
+      // Rate limit, spent allowance or a bad key: rest this key (Retry-After when given) and try the next one.
+      if (res.status === 429 || res.status === 401 || res.status === 402 || res.status === 403) {
+        const retry = Number(res.headers.get("retry-after"));
+        tokenharborCooldownByKey.set(apiKey, Date.now() + (Number.isFinite(retry) && retry > 0 ? retry * 1000 : TOKENHARBOR_QUOTA_COOLDOWN_MS));
+        lastError = new Error(`TokenHarbor key:${keyId(apiKey)} ${res.status}: ${text}`);
+        continue;
+      }
+      throw new Error(`TokenHarbor ${res.status}: ${text}`);
+    }
+    const json: any = await res.json();
+    const out: string = (json?.choices?.[0]?.message?.content ?? "").trim();
+    if (!out) throw new Error("TokenHarbor empty response");
+    // The id that answered, for the verdict audit bundle (TokenHarbor reports it without the ":free" tag).
+    return { text: out, model: DEFAULT_TOKENHARBOR_MODEL };
+  }
+  throw lastError ?? new Error("TokenHarbor: every key is cooling down");
 }
 
 // ── Anthropic ─────────────────────────────────────────────────────────────────
