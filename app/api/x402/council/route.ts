@@ -47,7 +47,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
   });
 }
 
-const unpaid = async () => NextResponse.json({ success: false, error: "the council signal is not for sale on this deployment (X402_COUNCIL_PAYTO unset)" }, { status: 503 });
+const unpaid = async () => NextResponse.json({ success: false, error: "the council signal is not for sale on this deployment (NEXT_PUBLIC_COUNCIL_ADDRESS and NEXT_PUBLIC_ORACLE_ADDRESS unset)" }, { status: 503 });
 
 export const GET = payTo
   ? withX402(handler, usdcRoute(payTo, price, "Mimir council signal: the AI council's probability and reasoning for one market", "council-signal"), x402Server())

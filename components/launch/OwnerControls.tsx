@@ -39,7 +39,7 @@ export default function OwnerControls({ slug, owner, status, wallet }: { slug: s
       setBusy(false);
     }
   };
-  /** USDC to the agent's wallet: an ERC-20 transfer through the token's facade. */
+  /** USDC to the agent's wallet: an ERC-20 transfer. */
   const sendUsdc = (n: number) => {
     if (!target) throw new Error("The agent has no wallet yet.");
     return sendEvmTransaction(cfg.chainId, {
