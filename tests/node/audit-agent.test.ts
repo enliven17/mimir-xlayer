@@ -8,7 +8,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { spawnSync } from "node:child_process";
 
 test("standalone auditor prints reviewed owner setup transactions without broadcasting", () => {
-  const result = spawnSync(process.execPath, ["--import", "tsx", "agents/audit/run.ts", "--print-setup"], { cwd: process.cwd(), encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test", AUDIT_AGENT_ADDRESS: "0x00000000000000000000000000000000000000a1", XLAYER_NETWORK: "testnet", MIMIR_V3_ADDRESS: "0x0000000000000000000000000000000000000001", MIMIR_POOL_ADDRESS: "0x0000000000000000000000000000000000000002", MIMIR_FROM_BLOCK: "10" } });
+  const result = spawnSync(process.execPath, ["--import", "tsx", "agents/audit/run.ts", "--print-setup"], { cwd: process.cwd(), encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test", AUDIT_AGENT_ADDRESS: "0x00000000000000000000000000000000000000a1", XLAYER_NETWORK: "testnet", MIMIR_V3_ADDRESS: "0x0000000000000000000000000000000000000001", MIMIR_POOL_ADDRESS: "0x0000000000000000000000000000000000000002", MIMIR_USDC_ADDRESS: "0x0000000000000000000000000000000000000003", MIMIR_FROM_BLOCK: "10" } });
   assert.equal(result.status, 0, result.stderr);
   const setup = JSON.parse(result.stdout);
   assert.equal(setup.broadcast, false);assert.equal(setup.calls.length, 2);
@@ -22,7 +22,7 @@ test("standalone auditor prints reviewed owner setup transactions without broadc
 const account = getAddress("0x00000000000000000000000000000000000000a1");
 const other = getAddress("0x00000000000000000000000000000000000000b0");
 const hash = `0x${"1".repeat(64)}` as const;
-const proposal: AuditProposal = { chainId: 296, contract: other, kind: "vs", marketId: "7", proposedAt: 100, disputableUntil: 3700, now: 200, live: true, side: 1, evidenceHash: hash, question: "Will the combined score exceed 250?", labelA: "Yes", labelB: "No", resolutionUrl: "https://example.com/game#mimir=json:eq:true:finished", category: "sports", deadline: 99, createdAt: 1, summary: "Original proposal" };
+const proposal: AuditProposal = { chainId: 1952, contract: other, kind: "vs", marketId: "7", proposedAt: 100, disputableUntil: 3700, now: 200, live: true, side: 1, evidenceHash: hash, question: "Will the combined score exceed 250?", labelA: "Yes", labelB: "No", resolutionUrl: "https://example.com/game#mimir=json:eq:true:finished", category: "sports", deadline: 99, createdAt: 1, summary: "Original proposal" };
 const review = { side: 2 as const, confidence: 95, explanation: "120 + 115 = 235.", model: "audit/test", evidence: { url: "https://example.com/game", text: "Final: 120–115", fetcher: "direct" }, reviewedAt: 200 };
 
 test("audit transactions use only existing dispute selectors with the ERC-20 bond", () => {

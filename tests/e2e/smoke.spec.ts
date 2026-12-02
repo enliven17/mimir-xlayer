@@ -239,8 +239,8 @@ function registerTestWallet() {
     request: async ({ method }: { method: string }) => {
       if (method === "eth_requestAccounts") { authorized = true; return [account]; }
       if (method === "eth_accounts") return authorized ? [account] : [];
-      if (method === "eth_chainId") return "0x128"; // X Layer testnet (296)
-      if (method === "net_version") return "296";
+      if (method === "eth_chainId") return "0x7a0"; // X Layer testnet (1952), as CI builds it
+      if (method === "net_version") return "1952";
       if (method === "personal_sign") return `0x${"11".repeat(65)}`;
       if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
       throw new Error(`unsupported ${method}`);

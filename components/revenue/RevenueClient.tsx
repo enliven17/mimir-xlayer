@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * /revenue body: x402 payments to and from Mimir's agents, live from the HCS ledger topic (app/api/x402/revenue).
- * Every row links the X Layer transaction that moved the money and its message on the topic, so nothing here rests on
+ * /revenue body: x402 payments to and from Mimir's agents, live from MimirLog's ledger topic on X Layer
+ * (app/api/x402/revenue). Every row links the transaction that moved the money and its MimirLog message number, so nothing here rests on
  * Mimir's own records.
  */
 import { useEffect, useState } from "react";
@@ -11,9 +11,10 @@ import { ExternalMark } from "@/components/ExternalMark";
 import { SURFACE } from "@/components/arena/surface";
 import RevenueSkeleton from "@/components/revenue/RevenueSkeleton";
 import { Strip, StripCell } from "@/components/ui/Strip";
-import { hashscanTx, type LedgerEntry, type LedgerSummary } from "@/lib/x402/ledger";
+import { marketExplorerUrl } from "@/lib/chains/links";
+import type { LedgerEntry, LedgerSummary } from "@/lib/x402/ledger";
 
-type Revenue = LedgerSummary & { topic: string; network: "testnet" | "mainnet"; token: string };
+type Revenue = LedgerSummary & { log: string; network: "testnet" | "mainnet"; token: string };
 
 const RESOURCE: Record<string, string> = { "council-signal": "Council signal", "trader-forecast": "News Trader forecast" };
 const label = (r: string | null) => (r ? (RESOURCE[r] ?? r) : "–");
@@ -31,12 +32,12 @@ function Row({ e, data }: { e: LedgerEntry; data: Revenue }) {
       </span>
       <span className="flex justify-end gap-3 text-[12px]">
         {e.tx ? (
-          <a href={hashscanTx(e.tx, data.network)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+          <a href={marketExplorerUrl("tx", e.tx)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
             payment <ExternalMark />
           </a>
         ) : null}
-        <a href={`https://hashscan.io/${data.network}/topic/${data.topic}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-          HCS #{e.sequence} <ExternalMark />
+        <a href={marketExplorerUrl("address", data.log)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+          MimirLog #{e.sequence} <ExternalMark />
         </a>
       </span>
     </li>
@@ -117,11 +118,11 @@ export default function RevenueClient() {
           <p className="m-0 text-[13px] text-muted">No paid calls yet.</p>
         )}
         <p className="m-0 mt-3 text-[12px] text-dim">
-          Read from the HCS ledger topic{" "}
-          <a href={`https://hashscan.io/${data.network}/topic/${data.topic}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-            {data.topic} <ExternalMark />
+          Read from the ledger topic of{" "}
+          <a href={marketExplorerUrl("address", data.log)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+            MimirLog <ExternalMark />
           </a>{" "}
-          on a X Layer mirror node. Payments settle through the Blocky402 facilitator.
+          on X Layer. Payments are x402 transfers in {data.token}, settled by Mimir&apos;s own facilitator.
         </p>
       </section>
     </div>

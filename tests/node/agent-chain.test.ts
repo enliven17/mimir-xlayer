@@ -5,6 +5,8 @@ import { decodeFunctionData } from "viem";
 // Read when lib/chains/registry loads, so it is imported after.
 process.env.NEXT_PUBLIC_MIMIR_V3_ADDRESS = "0x00000000000000000000000000000000000000b3";
 process.env.NEXT_PUBLIC_MIMIR_POOL_ADDRESS = "0x00000000000000000000000000000000000000b4";
+process.env.NEXT_PUBLIC_MIMIR_USDC_ADDRESS = "0x0000000000000000000000000000000000068cda";
+process.env.NEXT_PUBLIC_XLAYER_NETWORK = "testnet";
 let prepareArcWrite: typeof import("../../lib/agents/market-chain").prepareArcWrite;
 let arcOperatorOf: typeof import("../../lib/agents/market-chain").arcOperatorOf;
 let ERC20_POOL_ABI: typeof import("../../lib/chains/calls").ERC20_POOL_ABI;
@@ -16,12 +18,12 @@ before(async () => {
   ({ ERC20_ABI } = await import("../../lib/chains/client"));
 });
 
-test("agent API on X Layer: approve then stake, value 0, 6-dp amounts, chain id 296", () => {
+test("agent API on X Layer: approve then stake, value 0, 6-dp amounts, chain id 1952", () => {
   const r = prepareArcWrite({ action: "challenge", params: { claimId: 3n, stakeUnits: 2_000_000n } }, { kind: "pool", side: 1 });
   assert.equal(r.chain, "xlayer");
   assert.equal(r.transactions.length, 2);
   const [approve, stake] = r.transactions;
-  assert.equal(approve.chainId, 296);
+  assert.equal(approve.chainId, 1952);
   assert.equal(approve.to.toLowerCase(), "0x0000000000000000000000000000000000068cda");
   assert.deepEqual(decodeFunctionData({ abi: ERC20_ABI, data: approve.data }).args, ["0x00000000000000000000000000000000000000B4", 2_000_000n]);
   assert.equal(stake.value, "0");

@@ -7,7 +7,7 @@
 // Circle developer-controlled wallet: approve + stake are signed by Circle and broadcast by us
 // (lib/server/circle-sign.ts); the key stays with Circle, gas is OKB that Mimir funds. Every decision is recorded
 // (arcCouncilDb) and shown on the market page; a considered no stands for COUNCIL_REEVAL_MS. No wallet = no stakes.
-// Env: CIRCLE_API_KEY, CIRCLE_ENTITY_SECRET, COUNCIL_WALLETS (scripts/xlayer/council-wallets.ts),
+// Env: CIRCLE_API_KEY, CIRCLE_ENTITY_SECRET, COUNCIL_WALLETS (scripts/xlayer/council-wallets.mts),
 //      the LLM keys, MIMIR_PAUSE_COUNCIL=1 to stop, COUNCIL_DRY_RUN=1 to decide without staking.
 
 import { internal } from "./_generated/api";

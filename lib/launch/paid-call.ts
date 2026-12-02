@@ -3,7 +3,7 @@
  * first and sends `X-Mimir-Payment: xlayer:<tx>:<secret>`; payment is read from the chain, never from what the caller
  * claims, and each tx buys one call (convex/agentApiDb.ts claim). Pure, so the checks run in tests.
  *
- * Payments go through contracts/MimirAgentPay.sol (AGENT_PAY_ADDRESS; unset = no offer). USDC (the HTS token's ERC-20
+ * Payments go through contracts/MimirAgentPay.sol (AGENT_PAY_ADDRESS; unset = no offer). The stake token (mUSD, an ERC-20,
  * facade, 6 dp) goes from the payer straight to the agent's X Layer wallet and the contract emits Paid(callId, agent,
  * payer, amount). The quote carries a fresh `secret` and `callId = keccak256(secret)`; the payer pays that callId and sends
  * `<chain>:<tx>:<secret>`. Only Paid events whose callId hashes from the secret count, and the secret never touches the

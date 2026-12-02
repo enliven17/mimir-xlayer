@@ -1,11 +1,12 @@
 /**
- * Mimir's own Circle developer-controlled wallets on X Layer (public addresses + Circle wallet ids, no keys):
+ * Mimir's own agent wallets on X Layer (public addresses + wallet ids, no keys):
  *
  *   house creator   CREATOR_WALLET   {"id","address"}
- *   council         COUNCIL_WALLETS  {"<slug>": {"id","address"}}   (scripts/xlayer/council-wallets.ts)
+ *   council         COUNCIL_WALLETS  {"<slug>": {"id","address"}}   (scripts/xlayer/council-wallets.mts)
  *
- * Circle has no X Layer code: they are its generic EVM wallets (EVM-TESTNET / EVM), signing only. Circle returns the
- * signed transaction and Mimir broadcasts it (lib/server/circle-sign.ts). They pay gas in OKB that Mimir funds by hand.
+ * An id `local:<slug>` signs with a key derived from AGENT_KEY_SEED (lib/server/agent-keys.ts); any other id is a Circle
+ * developer-controlled wallet on Circle's generic EVM chain (EVM-TESTNET / EVM), which only signs: Mimir broadcasts
+ * (lib/server/circle-sign.ts). Either way they pay gas in OKB (scripts/xlayer/fund.mts).
  */
 import type { ChainNetwork, MarketChainId } from "./registry";
 

@@ -2,40 +2,41 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { indexToDecimal6, floorToChain, SubUnitAmountError, toChainUnits, toIndexUnits, unitScale, usdToIndex } from "../../lib/chains/amounts";
-import { explorerUrl, HEDERA_USDC, xlayerMarketChain, marketChains, serverMarketChains } from "../../lib/chains/registry";
+import { explorerUrl, xlayerMarketChain, marketChains, serverMarketChains } from "../../lib/chains/registry";
 import { circleBlockchain, councilWallets, houseAddresses, houseCreatorWallet } from "../../lib/chains/house";
 import { marketPath, marketRef } from "../../lib/chains/links";
 
 const A = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
 
-test("registry: without the pool contract X Layer is disabled, nothing throws; testnet 296 over Hashio by default", () => {
+test("registry: without the pool contract and token X Layer is disabled, nothing throws; mainnet 196 by default", () => {
   const r = marketChains({ xlayer: {} });
   assert.deepEqual(r.enabled, []);
   assert.equal(r.defaultChain, "xlayer");
   const h = r.chains.xlayer;
-  assert.equal(h.chainId, 296);
-  assert.equal(h.rpcUrl, "https://testnet.hashio.io/api");
-  assert.equal(h.usdc.address.toLowerCase(), HEDERA_USDC.testnet.address);
+  assert.equal(h.chainId, 196);
+  assert.equal(h.rpcUrl, "https://rpc.xlayer.tech");
   assert.equal(h.usdc.kind, "erc20");
   assert.equal(h.usdc.decimals, 6);
-  assert.equal(h.usdc.permit, false);
   assert.equal(h.gas.symbol, "OKB");
-  assert.equal(h.explorer, "https://hashscan.io/testnet");
+  assert.equal(h.explorer, "https://www.oklink.com/x-layer");
+  assert.equal(h.explorerName, "OKLink");
 });
 
-test("registry: the pool contract enables it, MimirV3 is optional; mainnet is 295", () => {
-  const r = marketChains({ xlayer: { mimirPool: A(4), minStake: "0.25" } });
+test("registry: the pool contract and token enable it, MimirV3 is optional; testnet is 1952", () => {
+  const r = marketChains({ xlayer: { mimirPool: A(4), usdc: A(9), minStake: "0.25" } });
   assert.deepEqual(r.enabled, ["xlayer"]);
   assert.equal(r.chains.xlayer.contracts.mimirV3, null);
   assert.equal(r.chains.xlayer.contracts.minStakeWei, 250_000_000_000_000_000n);
-  const m = xlayerMarketChain({ network: "mainnet", mimirPool: A(4), rpcUrl: "https://a.example, https://b.example" });
-  assert.equal(m.chainId, 295);
-  assert.deepEqual(m.rpcUrls, ["https://a.example", "https://b.example"]);
-  assert.equal(m.usdc.address.toLowerCase(), HEDERA_USDC.mainnet.address);
+  assert.equal(marketChains({ xlayer: { mimirPool: A(4) } }).enabled.length, 0, "no stake token, no market");
+  const t = xlayerMarketChain({ network: "testnet", mimirPool: A(4), rpcUrl: "https://a.example, https://b.example" });
+  assert.equal(t.chainId, 1952);
+  assert.equal(t.name, "X Layer Testnet");
+  assert.deepEqual(t.rpcUrls, ["https://a.example", "https://b.example"]);
+  assert.equal(t.explorer, "https://www.oklink.com/x-layer-testnet");
 });
 
 test("registry: the backend reads its own env names", () => {
-  const r = serverMarketChains({ MIMIR_POOL_ADDRESS: A(6), MIMIR_V3_ADDRESS: A(5), XLAYER_RPC: "https://r.example" });
+  const r = serverMarketChains({ MIMIR_POOL_ADDRESS: A(6), MIMIR_USDC_ADDRESS: A(9), MIMIR_V3_ADDRESS: A(5), XLAYER_RPC: "https://r.example" });
   assert.deepEqual(r.enabled, ["xlayer"]);
   assert.equal(r.chains.xlayer.contracts.mimirV3?.toLowerCase(), A(5));
   assert.deepEqual(r.chains.xlayer.rpcUrls, ["https://r.example"]);
@@ -43,8 +44,8 @@ test("registry: the backend reads its own env names", () => {
 
 test("explorer: OKLink paths", () => {
   const h = xlayerMarketChain({});
-  assert.equal(explorerUrl(h, "tx", "0xab"), "https://hashscan.io/testnet/transaction/0xab");
-  assert.equal(explorerUrl(h, "address", A(1)), `https://hashscan.io/testnet/account/${A(1)}`);
+  assert.equal(explorerUrl(h, "tx", "0xab"), "https://www.oklink.com/x-layer/tx/0xab");
+  assert.equal(explorerUrl(h, "address", A(1)), `https://www.oklink.com/x-layer/address/${A(1)}`);
 });
 
 test("amounts: 6-dp USDC scales by 1e12 both ways, exactly; dust is refused or floored on purpose", () => {
@@ -79,11 +80,13 @@ test("links: /arena/xlayer/<kind>/<id> and <kind>-<id> refs", () => {
   assert.equal(marketRef("xlayer", "pool", 3), "pool-3");
 });
 
-test("a custom HTS stake token replaces USDC: id, long-zero address and symbol", () => {
-  const h = xlayerMarketChain({ usdcTokenId: "0.0.429274", usdcSymbol: "mUSD" });
-  assert.equal(h.usdc.tokenId, "0.0.429274");
-  assert.equal(h.usdc.address.toLowerCase(), "0x0000000000000000000000000000000000068cda");
-  assert.equal(h.usdc.symbol, "mUSD");
-  assert.equal(xlayerMarketChain({}).usdc.symbol, "USDC");
-  assert.equal(xlayerMarketChain({ usdcTokenId: "nope" }).usdc.tokenId, HEDERA_USDC.testnet.tokenId);
+test("mUSD is the default stake token, with its faucet and EIP-712 domain; another token has neither", () => {
+  const m = xlayerMarketChain({ usdc: A(9) });
+  assert.equal(m.usdc.symbol, "mUSD");
+  assert.equal(m.usdc.faucet, true);
+  assert.deepEqual(m.usdc.domain, { name: "Mimir USD", version: "1" });
+  assert.equal(m.usdc.address.toLowerCase(), A(9));
+  const other = xlayerMarketChain({ usdc: A(9), usdcSymbol: "USDC", usdcName: "USD Coin" });
+  assert.equal(other.usdc.faucet, false);
+  assert.deepEqual(other.usdc.domain, { name: "USD Coin", version: "2" });
 });

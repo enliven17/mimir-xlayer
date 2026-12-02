@@ -4,7 +4,7 @@ import test from "node:test";
 import { usdcRoute } from "../../lib/x402/xlayer-server";
 
 const amountOf = (usdc: string) => {
-  const accepts = usdcRoute("0.0.1", usdc, "d", "r").accepts;
+  const accepts = usdcRoute("0x0000000000000000000000000000000000000001", usdc, "d", "r").accepts;
   const price = (Array.isArray(accepts) ? accepts[0] : accepts).price as { amount: string; asset: string };
   return price.amount;
 };

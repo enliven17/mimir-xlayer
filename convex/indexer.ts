@@ -17,8 +17,8 @@ import { triageMarket } from "../lib/jev-triage";
 import { vChain } from "./schema";
 import { readPool, readVs } from "../lib/chains/snapshot";
 
-// X Layer's relay (Hashio) caps eth_getLogs at a range of a few hundred blocks; ~2 s blocks, so a minute of cron is
-// ~30 blocks. shortcut: fixed chunk and per-run cap; a private relay or mirror node can take bigger ranges.
+// Public X Layer RPCs cap eth_getLogs ranges, so logs are read in fixed chunks.
+// shortcut: fixed chunk and per-run cap; lower CHUNK if the RPC refuses the range, raise it with a keyed provider.
 const CHUNK = 500n;
 const MAX_CHUNKS = 40;
 export const sync = internalAction({

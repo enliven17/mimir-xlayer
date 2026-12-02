@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The site's one wallet connection, through Family's ConnectKit + wagmi, on X Layer (testnet 296 by default, mainnet
- * 295; wagmi adds the network to a wallet that does not know it). Wallets come from EIP-6963 discovery (each browser extension by
+ * The site's one wallet connection, through Family's ConnectKit + wagmi, on X Layer (testnet 1952 or mainnet
+ * 196; wagmi adds the network to a wallet that does not know it). Wallets come from EIP-6963 discovery (each browser extension by
  * name, so the one the user picks is the one that opens), MetaMask, Coinbase Wallet and WalletConnect (QR and phone
  * wallets, every chain optional). Loaded only when an EVM wallet is wanted (EvmConnectHost), since wagmi + WalletConnect
  * is a heavy bundle. It hands useEvmWallet a bridge; proofs, sends and everything after stay there.

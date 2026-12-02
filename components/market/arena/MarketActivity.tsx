@@ -5,7 +5,7 @@
  * opening, stakes and challenges, the oracle's proposal, disputes, settlement
  * and payouts. Plus the oracle's verdict with its audit bundle, whose hash is
  * the evidenceHash written on chain, and the same verdict's message on the
- * oracle's X Layer Consensus Service topic. Transparency is the point: nothing
+ * oracle's MimirLog entry. Transparency is the point: nothing
  * here comes from anywhere but the chain and the oracle's published record.
  */
 import { useState } from "react";
@@ -86,16 +86,11 @@ export default function MarketActivity({ m, events, verdict }: { m: ArcMarket; e
           </p>
           <p className="m-0 text-[13px] leading-relaxed text-muted">{verdict.summary}</p>
           <p className="m-0 break-all font-mono text-[11px] text-dim">evidence hash {verdict.evidenceHash}</p>
-          {verdict.hcs ? (
+          {verdict.audit ? (
             <p className="m-0 text-[12px] text-muted">
-              Also on X Layer Consensus Service:{" "}
-              <a
-                href={`https://hashscan.io/${marketChain(m.chain ?? "xlayer").network}/topic/${verdict.hcs.topicId}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono text-coral hover:underline"
-              >
-                topic {verdict.hcs.topicId} · message #{verdict.hcs.sequence} <ExternalMark />
+              Also in Mimir&apos;s on-chain audit log:{" "}
+              <a href={chainExplorerUrl(marketChain(m.chain ?? "xlayer"), "tx", verdict.audit.tx)} target="_blank" rel="noreferrer" className="font-mono text-coral hover:underline">
+                MimirLog #{verdict.audit.sequence} <ExternalMark />
               </a>
             </p>
           ) : null}

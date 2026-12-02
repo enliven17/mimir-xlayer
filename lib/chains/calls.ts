@@ -3,8 +3,8 @@
  * stake, dispute, cancel, claim or withdraw. Pure and isomorphic. Amounts come in index units (18 dp,
  * lib/chains/amounts.ts) and go out in USDC's 6 dp, exactly (a sub-unit amount throws).
  *
- * USDC is an HTS token used through its ERC-20 facade, with no EIP-2612 permit: the contract pulls the stake or bond
- * with transferFrom, so an exact approve comes first whenever the allowance falls short.
+ * The stake token (mUSD) is a plain 6-dp ERC-20: the contract pulls the stake or bond with transferFrom, so an exact
+ * approve comes first whenever the allowance falls short (mUSD also has EIP-2612 permit; the approve flow is kept).
  */
 import { encodeFunctionData, parseAbi, zeroAddress, type Address, type Hex } from "viem";
 
@@ -158,6 +158,12 @@ export function transferCall(chain: MarketChain, to: Address, wei: bigint): ArcC
   return { to: chain.usdc.address, data: encodeFunctionData({ abi: ERC20_ABI, functionName: "transfer", args: [to, toChainUnits(chain, wei)] }) };
 }
 
+/** mUSD's public faucet: drip() mints the daily allowance to the caller (reverts DripTooSoon inside the cooldown). */
+export function faucetCall(chain: MarketChain): ArcCall {
+  if (!chain.usdc.faucet) throw new Error(`${chain.usdc.symbol} has no faucet`);
+  return { to: chain.usdc.address, data: encodeFunctionData({ abi: parseAbi(["function drip()"]), functionName: "drip" }) };
+}
+
 /** True when the action pulls more USDC than the allowance covers. */
 export const needsApproval = (_chain: MarketChain, a: MarketAction, allowanceWei: bigint): boolean => pullOf(a) > 0n && allowanceWei < pullOf(a);
 
@@ -172,7 +178,7 @@ export function actionCalls(chain: MarketChain, a: MarketAction, allowanceWei: b
 
 /**
  * Mimir's own agents (house creator, council, News Trader) approve a standing allowance once instead of the exact pull
- * every time: an approve of the HTS token facade costs about a million gas on X Layer, more than the stake itself. The
+ * every time: one transaction per stake instead of two. The
  * spender is only ever Mimir's own market contract. Users keep exact approvals (actionCalls).
  */
 export const STANDING_ALLOWANCE_WEI = 1_000_000n * 10n ** 18n;

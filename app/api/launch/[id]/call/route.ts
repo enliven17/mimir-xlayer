@@ -40,7 +40,7 @@ async function offer(id: string) {
       agent: id, name: w.name, ticker: w.ticker, priceUsd: usd,
       // Its X Layer wallet, paid through MimirAgentPay with a fresh callId.
       accepts: quote(usd, w.wallet, payContract ? { contract: payContract, ...newAgentCall() } : null),
-      howTo: `Approve ERC-20 ${STAKE_TOKEN} (6 decimals, the HTS token's facade) to payTo, then call pay(agent, units, callId) on it. Do not send a plain transfer. Keep the quote's secret private and POST { "prompt": "..." } with header ${PAY_HEADER}: <chain>:<tx>:<secret>. One tx buys one call; call within an hour of payment.`,
+      howTo: `Approve ERC-20 ${STAKE_TOKEN} (6 decimals) to payTo, then call pay(agent, units, callId) on it. Do not send a plain transfer. Keep the quote's secret private and POST { "prompt": "..." } with header ${PAY_HEADER}: <chain>:<tx>:<secret>. One tx buys one call; call within an hour of payment.`,
     },
   };
 }

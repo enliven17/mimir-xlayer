@@ -1,7 +1,7 @@
 import TraderSkeleton from "@/components/trader/TraderSkeleton";
 import Skeleton from "@/components/ui/Skeleton";
 
-/** /trader while the route streams in (the ENS lookup runs on the server): the page header and the trader layout as placeholders. */
+/** /trader while the route streams in (the page renders on the server): the page header and the trader layout as placeholders. */
 export default function TraderLoading() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:gap-8">

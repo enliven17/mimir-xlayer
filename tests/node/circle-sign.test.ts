@@ -5,7 +5,7 @@ import { circleTxObject, gasBudget, signedTxHex } from "../../lib/server/circle-
 
 test("circle: the tx object carries decimal strings and one price for both EIP-1559 caps", () => {
   const tx = circleTxObject({
-    chainId: 296,
+    chainId: 1952,
     nonce: 7,
     to: "0x00000000000000000000000000000000000000aa",
     data: "0x095ea7b3",
@@ -14,7 +14,7 @@ test("circle: the tx object carries decimal strings and one price for both EIP-1
     gasPrice: 1_000_000_000n,
   });
   assert.deepEqual(tx, {
-    chainId: 296,
+    chainId: 1952,
     nonce: "7",
     to: "0x00000000000000000000000000000000000000aa",
     data: "0x095ea7b3",

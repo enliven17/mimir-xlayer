@@ -1,9 +1,9 @@
 /**
  * Keys for Mimir's own agents that sign locally instead of through Circle (no Circle wallets on this deployment): the
  * council personas and the house market creator. Each agent's key is derived from one secret seed and its slug, so the
- * backend holds a single secret and every agent still has its own X Layer account (the EVM alias of that key).
+ * backend holds a single secret and every agent still has its own X Layer address.
  *
- *   AGENT_KEY_SEED   0x + 64 hex, backend only; scripts/xlayer/agent-wallets.mts creates it and lists the addresses
+ *   AGENT_KEY_SEED   0x + 64 hex, backend only; scripts/xlayer/council-wallets.mts creates it and lists the addresses
  *
  * A wallet whose id is `local:<slug>` (COUNCIL_WALLETS, CREATOR_WALLET) signs here
  * (lib/server/circle-sign.ts). Node only.

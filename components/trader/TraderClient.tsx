@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * /trader body: the News Trader's live books and every decision it made, newest first. The account and balances are
- * read from a X Layer mirror node, the decisions from the backend (convex/traderDb.ts `feed`), and each decision links
- * its stake on OKLink and its message on the HCS agent topic, so nothing here has to be taken on trust.
+ * /trader body: the News Trader's live books and every decision it made, newest first. The address is public config
+ * (lib/xlayer/agents.ts), its balances are read from X Layer, the decisions from the backend (convex/traderDb.ts `feed`),
+ * and each decision links its stake on OKLink and its MimirLog message, so nothing here has to be taken on trust.
  */
 import { useEffect, useState } from "react";
 
@@ -14,42 +14,35 @@ import { SURFACE } from "@/components/arena/surface";
 import { Strip, StripCell } from "@/components/ui/Strip";
 import { DecisionsSkeleton, STRIP_VALUE } from "@/components/trader/TraderSkeleton";
 import { Link } from "@/i18n/navigation";
+import { gasBalanceWei, usdcBalanceWei } from "@/lib/chains/client";
 import { marketPath } from "@/lib/chains/links";
 import { explorerUrl, marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 import { useQuery } from "@/lib/convex-react";
+import { agentAddress } from "@/lib/xlayer/agents";
 
 type Decision = Doc<"traderDecisions">;
 
 const chain = marketChain();
-const MIRROR = `https://${chain.network}.mirrornode.xlayer.com/api/v1`;
-
-/** Who the trader is, resolved from its ENS name on the server (lib/ens/agents.ts); null when the name does not resolve. */
-export interface TraderIdentity {
-  name: string;
-  address: string | null;
-  hcsTopic: string | null;
-  context: string | null;
-}
+const TRADER = agentAddress("trader");
+const LOG = chain.contracts.mimirLog;
 
 interface Books {
-  accountId: string;
   okb: number;
   usdc: number;
 }
 
-/** The trader's X Layer account id and balances from the mirror node; undefined while loading, null when unset or unreadable. */
-function useBooks(address: string | null): Books | null | undefined {
+/** The trader's balances on X Layer; undefined while loading, null when unset or unreadable. */
+function useBooks(address: `0x${string}` | null): Books | null | undefined {
   const [books, setBooks] = useState<Books | null | undefined>(undefined);
   useEffect(() => {
     if (!address) return;
     let live = true;
     const load = async () => {
       try {
-        const acct = (await (await fetch(`${MIRROR}/accounts/${address}`)).json()) as { account: string; balance: { balance: number } };
-        const tokens = (await (await fetch(`${MIRROR}/accounts/${acct.account}/tokens?token.id=${chain.usdc.tokenId}`)).json()) as { tokens: { balance: number }[] };
-        if (live) setBooks({ accountId: acct.account, okb: acct.balance.balance / 1e8, usdc: (tokens.tokens[0]?.balance ?? 0) / 1e6 });
+        const [usdc, okb] = await Promise.all([usdcBalanceWei(chain, address), gasBalanceWei(chain, address)]);
+        if (live) setBooks({ usdc: Number(usdc / 10n ** 12n) / 1e6, okb: Number(okb / 10n ** 12n) / 1e6 });
       } catch {
-        // the mirror node is down or rate limited: keep the last numbers, or stop the placeholder on the first read
+        // the RPC is down or rate limited: keep the last numbers, or stop the placeholder on the first read
         if (live) setBooks((b) => b ?? null);
       }
     };
@@ -103,7 +96,7 @@ function DecisionRow({ d }: { d: Decision }) {
           {d.council.paymentTx ? (
             <>
               {" · "}
-              <a href={`https://hashscan.io/${chain.network}/transaction/${d.council.paymentTx}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+              <a href={explorerUrl(chain, "tx", d.council.paymentTx)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
                 payment <ExternalMark />
               </a>
             </>
@@ -116,9 +109,9 @@ function DecisionRow({ d }: { d: Decision }) {
             stake on OKLink <ExternalMark />
           </a>
         ) : null}
-        {d.hcs ? (
-          <a href={`https://hashscan.io/${chain.network}/topic/${d.hcs.topicId}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-            HCS message #{d.hcs.sequence} <ExternalMark />
+        {d.audit ? (
+          <a href={explorerUrl(chain, "tx", d.audit.tx)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+            MimirLog #{d.audit.sequence} <ExternalMark />
           </a>
         ) : null}
         {d.headlines.length ? (
@@ -146,9 +139,8 @@ function DecisionRow({ d }: { d: Decision }) {
   );
 }
 
-export default function TraderClient({ identity }: { identity: TraderIdentity | null }) {
-  const books = useBooks(identity?.address ?? null);
-  const AGENT_TOPIC = identity?.hcsTopic ?? "";
+export default function TraderClient() {
+  const books = useBooks(TRADER);
   // undefined while loading; null when the backend is off (lib/convex-react.ts), which reads as no decisions.
   const raw = useQuery(api.traderDb.feed, { limit: 60 });
   const feed = (raw === null ? [] : raw) as Decision[] | undefined;
@@ -156,32 +148,16 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
   const pending = feed?.filter((d) => d.action === "propose").length ?? 0;
   return (
     <div className="grid gap-6">
-      <section className={`${SURFACE} grid gap-1 p-4 text-[13px]`}>
-        {identity ? (
-          <>
-            <p className="m-0 text-cream">
-              <span className="font-mono">{identity.name}</span>{" "}
-              <a href={`https://sepolia.app.ens.domains/${identity.name}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-                ENS <ExternalMark />
-              </a>
-            </p>
-            <p className="m-0 font-mono text-[12px] text-muted">resolves to {identity.address ?? "–"} on X Layer</p>
-          </>
-        ) : (
-          <p className="m-0 text-muted">The trader&apos;s ENS name did not resolve just now.</p>
-        )}
-      </section>
-
       <Strip label="The News Trader's books" busy={books === undefined || feed === undefined || undefined}>
         <StripCell
-          label="X Layer account"
+          label="X Layer address"
           value={
-            books ? (
-              <a href={`https://hashscan.io/${chain.network}/account/${books.accountId}`} target="_blank" rel="noreferrer" className="hover:underline">
-                {books.accountId}
+            TRADER ? (
+              <a href={explorerUrl(chain, "address", TRADER)} target="_blank" rel="noreferrer" className="font-mono hover:underline">
+                {`${TRADER.slice(0, 6)}…${TRADER.slice(-4)}`}
               </a>
             ) : (
-              orDash(books)
+              "–"
             )
           }
         />
@@ -201,12 +177,12 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
         <p className="m-0">
           Guardrails: at most 2 {STAKE_TOKEN} a trade and 10 {STAKE_TOKEN} a day; anything above 5 {STAKE_TOKEN} waits for a human. It stakes from its own X Layer account, and every
           decision, a pass included, is published to the{" "}
-          {AGENT_TOPIC ? (
-            <a href={`https://hashscan.io/${chain.network}/topic/${AGENT_TOPIC}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
-              HCS agent topic {AGENT_TOPIC} <ExternalMark />
+          {LOG ? (
+            <a href={explorerUrl(chain, "address", LOG)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+              agent topic of MimirLog <ExternalMark />
             </a>
           ) : (
-            "HCS agent topic"
+            "agent topic of MimirLog"
           )}
           .
         </p>

@@ -7,7 +7,7 @@
  *   dispute      escalate a proposed result with the 2 USDC bond
  *   withdraw     pull a payout a contract parked for the operator (kind: "vs" default, or "pool")
  *
- * `chain` is "xlayer" (the default). USDC is an ERC-20 (6 dp, the HTS token's facade) pulled by the contract, so an
+ * `chain` is "xlayer" (the default). The stake token (mUSD) is an ERC-20 (6 dp) pulled by the contract, so an
  * exact `approve` comes first whenever the operator's allowance is short; gas is OKB, so the operator needs a little.
  * Entry fees apply as for anyone (lib/market/fees.ts).
  */

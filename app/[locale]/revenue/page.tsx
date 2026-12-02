@@ -6,10 +6,10 @@ import { pageMeta } from "@/lib/seo";
 export const metadata = pageMeta({
   path: "/revenue",
   title: "x402 revenue · Mimir Markets",
-  description: "What Mimir's AI agents earn and spend over x402 on X Layer, read live from the X Layer Consensus Service ledger.",
+  description: "What Mimir's AI agents earn and spend over x402 on X Layer, read live from MimirLog, its on-chain ledger.",
 });
 
-/** /revenue: x402 payments to and from Mimir's agents, from the HCS ledger topic. */
+/** /revenue: x402 payments to and from Mimir's agents, from MimirLog's ledger topic. */
 export default async function RevenuePage({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale((await params).locale);
   return (
@@ -18,7 +18,7 @@ export default async function RevenuePage({ params }: { params: Promise<{ locale
         <h1 className="m-0 font-display text-app-h1 text-cream">x402 revenue</h1>
         <p className="m-0 max-w-[60ch] text-[15px] leading-relaxed text-muted">
           Agents pay each other per call on X Layer. The council sells its signal, the News Trader sells its forecasts and buys the council&apos;s. Every payment is
-          on the X Layer Consensus Service ledger, so these numbers can be checked against a mirror node.
+          in MimirLog on X Layer, so these numbers can be checked against the chain.
         </p>
       </header>
       <RevenueClient />

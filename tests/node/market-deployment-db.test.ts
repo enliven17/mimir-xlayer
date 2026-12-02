@@ -26,7 +26,7 @@ class Store {
 const callBind = (bind as unknown as { _handler: (ctx: ReturnType<Store["context"]>, args: { chain: "xlayer"; adoptExistingTestnet?: boolean }) => Promise<unknown> })._handler;
 
 async function configured(network: string, run: () => Promise<void>) {
-  const values = { XLAYER_NETWORK: network, MIMIR_V3_ADDRESS: "0x1111111111111111111111111111111111111111", MIMIR_POOL_ADDRESS: "0x2222222222222222222222222222222222222222", MIMIR_FEES_ADDRESS: "0x3333333333333333333333333333333333333333", MIMIR_FROM_BLOCK: "123" };
+  const values = { XLAYER_NETWORK: network, MIMIR_V3_ADDRESS: "0x1111111111111111111111111111111111111111", MIMIR_POOL_ADDRESS: "0x2222222222222222222222222222222222222222", MIMIR_FEES_ADDRESS: "0x3333333333333333333333333333333333333333", MIMIR_FROM_BLOCK: "123", MIMIR_USDC_ADDRESS: "0x4444444444444444444444444444444444444444" };
   const before = Object.fromEntries(Object.keys(values).map((k) => [k, process.env[k]]));
   Object.assign(process.env, values);
   try { await run(); } finally { for (const [k, v] of Object.entries(before)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
