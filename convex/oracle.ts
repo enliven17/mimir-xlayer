@@ -36,6 +36,10 @@ const V3 = parseAbi([
   "function refundExpired(uint256 claimId)",
   "function paused() view returns (bool)",
 ]);
+// The oracle proposes through MimirTapeGate when one is deployed: a TapeOut circuit decides what reaches the pool.
+const GATE = parseAbi([
+  "function resolveWithCutoff(uint256 id, uint8 outcome, string summary, bytes32 evidenceHash, uint256 cutoff, uint8 confidence, bool sourcesAgree)",
+]);
 const POOL = parseAbi([
   "function resolveWithCutoff(uint256 id, uint8 outcome, string summary, bytes32 evidenceHash, uint256 cutoff)",
   "function finalize(uint256 id)",
@@ -86,6 +90,7 @@ function setup(cfg: MarketChain) {
   // Empty when VS duels are not deployed: then no VS row is ever indexed, and the VS contract counts as paused below.
   const mimirV3 = (cfg.contracts.mimirV3 ?? "") as Hex;
   const mimirPool = cfg.contracts.mimirPool as Hex;
+  const tapeGate = (cfg.contracts.tapeGate ?? null) as Hex | null;
   const chain = viemChainOf(cfg);
   const account = privateKeyToAccount(key);
   const pub = createPublicClient({ chain, transport: chainTransport(cfg) });
@@ -98,13 +103,20 @@ function setup(cfg: MarketChain) {
   // Mainnet: only results resting on something the creator cannot edit pay out (lib/oracle-payout-policy.ts).
   const mainnet = cfg.network === "mainnet";
   const extraHosts = (e.ORACLE_SOURCE_ALLOWLIST ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
-  return { cfg, pub, wallet, account, mimirV3, mimirPool, house, mainnet, extraHosts };
+  return { cfg, pub, wallet, account, mimirV3, mimirPool, tapeGate, house, mainnet, extraHosts };
 }
 
 type Setup = NonNullable<ReturnType<typeof setup>>;
 
+/** A pool verdict: through MimirTapeGate (with the facts its circuit reads) when deployed, else straight to the pool. */
+function resolvePool(s: Setup, id: number, outcome: number, summary: string, hash: Hex, cutoff: number, confidence: number, sourcesAgree: boolean) {
+  return s.tapeGate
+    ? write(s, { address: s.tapeGate, abi: GATE, functionName: "resolveWithCutoff", args: [BigInt(id), outcome, summary, hash, BigInt(cutoff), Math.max(0, Math.min(100, Math.round(confidence))), sourcesAgree] })
+    : write(s, { address: s.mimirPool, abi: POOL, functionName: "resolveWithCutoff", args: [BigInt(id), outcome, summary, hash, BigInt(cutoff)] });
+}
+
 /** Simulate first (a revert costs nothing and says why), then send and wait. */
-async function write(s: Setup, req: { address: Hex; abi: typeof V3 | typeof POOL; functionName: string; args: readonly unknown[] }): Promise<Hex> {
+async function write(s: Setup, req: { address: Hex; abi: typeof V3 | typeof POOL | typeof GATE; functionName: string; args: readonly unknown[] }): Promise<Hex> {
   const { request } = await s.pub.simulateContract({ ...req, account: s.account } as Parameters<Setup["pub"]["simulateContract"]>[0]);
   const hash = await s.wallet.writeContract(request as Parameters<Setup["wallet"]["writeContract"]>[0]);
   const rc = await s.pub.waitForTransactionReceipt({ hash });
@@ -174,7 +186,7 @@ async function settleChain(ctx: ActionCtx, s: Setup): Promise<void> {
         // so markets nobody took the other side of cost the backend nothing to close.
         if (m.kind === "pool" && (BigInt(m.stakeA) === 0n || BigInt(m.stakeB) === 0n)) {
           const summary = "Only one side was staked, so every stake is refunded.";
-          const tx = await write(s, { address: s.mimirPool, abi: POOL, functionName: "resolveWithCutoff", args: [BigInt(m.marketId), SIDE.DRAW, summary, ZERO_HASH, 0n] });
+          const tx = await resolvePool(s, m.marketId, SIDE.DRAW, summary, ZERO_HASH, 0, 100, true);
           await ctx.runMutation(internal.markets.saveVerdict, { chain: c, kind: m.kind, marketId: m.marketId, side: SIDE.DRAW, confidence: 100, summary, evidenceHash: ZERO_HASH, bundle: "{}", txHash: tx });
           console.log(`${tag}: uncontested, refund proposed ${tx}`);
           changed = true;
@@ -221,7 +233,7 @@ async function settleChain(ctx: ActionCtx, s: Setup): Promise<void> {
         const tx =
           m.kind === "vs"
             ? await write(s, { address: s.mimirV3, abi: V3, functionName: "resolveClaimWithCutoff", args: [BigInt(m.marketId), side, summary, confidence, hash, BigInt(cutoff)] })
-            : await write(s, { address: s.mimirPool, abi: POOL, functionName: "resolveWithCutoff", args: [BigInt(m.marketId), side, summary, hash, BigInt(cutoff)] });
+            : await resolvePool(s, m.marketId, side, summary, hash, cutoff, confidence, decision.policy.pay);
         const audit = await publishVerdict({ kind: m.kind, marketId: m.marketId, question: m.question, side, confidence, summary, evidenceHash: hash, cutoff, txHash: tx });
         await ctx.runMutation(internal.markets.saveVerdict, {
           chain: c,
