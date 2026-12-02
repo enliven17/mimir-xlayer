@@ -1,5 +1,5 @@
 /**
- * Hedera as a viem chain, its RPC transport (the configured URLs in order) and a read-only client. viem core only.
+ * X Layer as a viem chain, its RPC transport (the configured URLs in order) and a read-only client. viem core only.
  * Also the USDC balance read in index units (18 dp).
  */
 import { createPublicClient, defineChain, fallback, http, parseAbi, type Address, type HttpTransportConfig, type PublicClient, type Transport } from "viem";
@@ -11,17 +11,17 @@ export function viemChainOf(c: MarketChain) {
   return defineChain({
     id: c.chainId,
     name: c.name,
-    // The relay reports HBAR in 18-dp weibars.
-    nativeCurrency: { name: "HBAR", symbol: "HBAR", decimals: 18 },
+    nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 },
     rpcUrls: { default: { http: c.rpcUrls } },
     blockExplorers: { default: { name: c.explorerName, url: c.explorer } },
+    contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
   });
 }
 
-/** Server-only RPC headers (HEDERA_RPC_HEADERS, JSON); never in the browser. */
+/** Server-only RPC headers (XLAYER_RPC_HEADERS, JSON); never in the browser. */
 function serverRpcHeaders(_c: MarketChain): Record<string, string> | undefined {
   if (typeof window !== "undefined") return undefined;
-  const raw = process.env.HEDERA_RPC_HEADERS?.trim();
+  const raw = process.env.XLAYER_RPC_HEADERS?.trim();
   if (!raw) return undefined;
   try {
     const h = JSON.parse(raw) as Record<string, unknown>;
@@ -60,13 +60,13 @@ export const ERC20_ABI = parseAbi([
   "function transfer(address to, uint256 amount) returns (bool)",
 ]);
 
-/** USDC held, in index units: the ERC-20 facade's balance, scaled up from 6 dp. */
+/** Stake tokens held, in index units: the ERC-20 balance, scaled up from 6 dp. */
 export async function usdcBalanceWei(c: MarketChain, address: Address, client: PublicClient = chainPublicClient(c)): Promise<bigint> {
   const raw = await client.readContract({ address: c.usdc.address, abi: ERC20_ABI, functionName: "balanceOf", args: [address] });
   return toIndexUnits(c, raw);
 }
 
-/** HBAR held for gas, in the relay's 18-dp weibars. */
+/** OKB held for gas, in wei. */
 export async function gasBalanceWei(c: MarketChain, address: Address, client: PublicClient = chainPublicClient(c)): Promise<bigint> {
   return client.getBalance({ address });
 }

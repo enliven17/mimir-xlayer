@@ -121,13 +121,13 @@ export default defineSchema({
     evidenceHash: v.string(),
     bundle: v.string(),
     txHash: v.string(),
-    /** Where the verdict was also published on Hedera Consensus Service (lib/hedera/hcs.ts); absent when HCS is off. */
-    hcs: v.optional(v.object({ topicId: v.string(), sequence: v.number() })),
+    /** Where the verdict was also posted to MimirLog on X Layer (lib/xlayer/log.ts); absent when the log is off. */
+    audit: v.optional(v.object({ log: v.string(), topic: v.string(), sequence: v.number(), tx: v.string() })),
   }).index("by_market", ["chain", "kind", "marketId"]),
 
   /**
    * The News Trader's decisions (convex/trader.ts): what it read, what it estimated, what it did. Skips are kept too:
-   * a considered no is part of the record. Each decision is also on the HCS agent topic.
+   * a considered no is part of the record. Each decision is also on MimirLog's agent topic.
    */
   traderDecisions: defineTable({
     chain,
@@ -148,10 +148,10 @@ export default defineSchema({
     rationale: v.optional(v.string()),
     headlines: v.array(v.object({ title: v.string(), source: v.string(), url: v.string(), publishedAt: v.number(), driver: v.boolean() })),
     model: v.optional(v.string()),
-    /** The council signal it bought over x402 before deciding, and that payment's Hedera transaction. */
+    /** The council signal it bought over x402 before deciding, and that payment's X Layer transaction. */
     council: v.optional(v.object({ probabilityA: v.number(), voices: v.number(), paymentTx: v.optional(v.string()) })),
     txHash: v.optional(v.string()),
-    hcs: v.optional(v.object({ topicId: v.string(), sequence: v.number() })),
+    audit: v.optional(v.object({ log: v.string(), topic: v.string(), sequence: v.number(), tx: v.string() })),
   })
     .index("by_market", ["chain", "kind", "marketId", "at"])
     .index("by_at", ["at"])

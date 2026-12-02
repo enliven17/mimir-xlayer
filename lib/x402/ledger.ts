@@ -1,15 +1,16 @@
 /**
- * The x402 ledger as the /revenue page shows it, read back from the HCS ledger topic (lib/hedera/hcs.ts): every paid
- * call Mimir's agents sold (`x402-sale`, written by lib/x402/hedera-server.ts) and bought (`x402-purchase`, by
- * lib/x402/hedera-client.ts), in consensus order. Nothing here comes from Mimir's own database, so anyone can recompute
- * it from a mirror node. Pure (tests/node/x402-ledger.test.ts) apart from `readLedger`.
+ * The x402 ledger as the /revenue page shows it, read back from MimirLog's ledger topic on X Layer (lib/xlayer/log.ts):
+ * every paid call Mimir's agents sold (`x402-sale`, written by lib/x402/xlayer-server.ts) and bought (`x402-purchase`,
+ * by lib/x402/xlayer-client.ts), in chain order. Nothing here comes from Mimir's own database, so anyone can recompute
+ * it from the chain's event logs. Pure (tests/node/x402-ledger.test.ts) apart from `readLedger`.
  */
+import { readLog, type LogMessage } from "../xlayer/log";
 
 export interface LedgerEntry {
   kind: "sale" | "purchase";
-  /** HCS sequence number of the message. */
+  /** MimirLog sequence number of the message. */
   sequence: number;
-  /** Unix ms, consensus time. */
+  /** Unix ms, block time. */
   at: number;
   resource: string | null;
   payTo: string | null;
@@ -17,7 +18,7 @@ export interface LedgerEntry {
   /** Token units (6 decimals); null when the message did not carry it. */
   units: number | null;
   asset: string | null;
-  /** The Hedera transaction that moved the money ("0.0.x@sec.nanos"). */
+  /** The X Layer transaction that moved the money. */
   tx: string | null;
   url: string | null;
 }
@@ -35,28 +36,17 @@ export interface LedgerSummary {
   recent: LedgerEntry[];
 }
 
-interface MirrorMessage {
-  sequence_number: number;
-  consensus_timestamp: string;
-  message: string;
-}
-
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 
-/** One mirror-node message as a ledger entry; null for anything that is not an x402 sale or purchase. */
-export function parseLedgerMessage(m: MirrorMessage): LedgerEntry | null {
-  let body: Record<string, unknown>;
-  try {
-    body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-  if (body.app !== "mimir" || (body.kind !== "x402-sale" && body.kind !== "x402-purchase")) return null;
+/** One MimirLog message as a ledger entry; null for anything that is not an x402 sale or purchase. */
+export function parseLedgerMessage(m: Pick<LogMessage, "sequence" | "at" | "body">): LedgerEntry | null {
+  const body = m.body;
+  if (!body || body.app !== "mimir" || (body.kind !== "x402-sale" && body.kind !== "x402-purchase")) return null;
   const units = Number(body.amount);
   return {
     kind: body.kind === "x402-sale" ? "sale" : "purchase",
-    sequence: m.sequence_number,
-    at: Math.round(Number(m.consensus_timestamp) * 1000),
+    sequence: m.sequence,
+    at: m.at,
     resource: str(body.resource),
     payTo: str(body.payTo),
     payer: str(body.payer),
@@ -101,28 +91,12 @@ export function summarizeLedger(entries: LedgerEntry[], recent = 25): LedgerSumm
   };
 }
 
-/** HashScan link for a Hedera transaction id ("0.0.7162784@1796.123" → …/transaction/0.0.7162784-1796-123). */
-export function hashscanTx(tx: string, network: "testnet" | "mainnet"): string {
-  const m = /^(\d+\.\d+\.\d+)@(\d+)\.(\d+)$/.exec(tx);
-  return `https://hashscan.io/${network}/transaction/${m ? `${m[1]}-${m[2]}-${m[3]}` : tx}`;
-}
-
-/** Every message on the ledger topic, newest pages first, up to `max`. Server side (mirror node REST). */
-export async function readLedger(topicId: string, network: "testnet" | "mainnet", max = 2000): Promise<LedgerEntry[]> {
-  const base = `https://${network}.mirrornode.hedera.com`;
-  let next: string | null = `/api/v1/topics/${topicId}/messages?limit=100&order=desc`;
+/** Every x402 message on MimirLog's ledger topic, newest first, up to `max`. Server side (eth_getLogs). */
+export async function readLedger(max = 2000): Promise<LedgerEntry[]> {
   const out: LedgerEntry[] = [];
-  let seen = 0;
-  while (next && seen < max) {
-    const res = await fetch(`${base}${next}`, { signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) throw new Error(`mirror node ${res.status}`);
-    const page = (await res.json()) as { messages: MirrorMessage[]; links?: { next?: string | null } };
-    seen += page.messages.length;
-    for (const m of page.messages) {
-      const e = parseLedgerMessage(m);
-      if (e) out.push(e);
-    }
-    next = page.links?.next ?? null;
+  for (const m of await readLog("ledger", max)) {
+    const e = parseLedgerMessage(m);
+    if (e) out.push(e);
   }
   return out;
 }

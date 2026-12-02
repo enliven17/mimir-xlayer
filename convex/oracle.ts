@@ -24,7 +24,7 @@ import { outcomeKnownAt } from "../agents/oracle/evaluate";
 import { espnResult } from "../lib/espn";
 import { lateStakes, lateStakeSummary, settlementCutoff } from "../lib/late-stakes";
 import { sealBundle, type VerdictBundle } from "../lib/verdict-bundle";
-import { submitHcs, type HcsReceipt } from "../lib/hedera/hcs";
+import { postLog, type LogReceipt } from "../lib/xlayer/log";
 import type { OnchainClaim } from "../lib/market-claim";
 import { chainTransport, viemChainOf } from "../lib/chains/client";
 import { houseAddresses, oracleKey } from "../lib/chains/house";
@@ -118,14 +118,14 @@ const errText = (e: unknown) => {
 };
 
 /**
- * The verdict on the HCS audit trail: the same outcome, confidence and evidence hash the contract got, in consensus
- * order. Best effort: a failed submit is logged and the settlement goes on.
+ * The verdict on MimirLog, the on-chain audit trail: the same outcome, confidence and evidence hash the contract got,
+ * in chain order. Best effort: a failed post is logged and the settlement goes on.
  */
-async function publishVerdict(v: { kind: string; marketId: number; question: string; side: number; confidence: number; summary: string; evidenceHash: Hex; cutoff: number; txHash: Hex }): Promise<HcsReceipt | null> {
+async function publishVerdict(v: { kind: string; marketId: number; question: string; side: number; confidence: number; summary: string; evidenceHash: Hex; cutoff: number; txHash: Hex }): Promise<LogReceipt | null> {
   try {
-    return await submitHcs("oracle", "verdict", { market: `${v.kind}-${v.marketId}`, ...v });
+    return await postLog("oracle", "verdict", { market: `${v.kind}-${v.marketId}`, ...v });
   } catch (err) {
-    console.warn(`[oracle] HCS publish ${v.kind} #${v.marketId}: ${errText(err)}`);
+    console.warn(`[oracle] MimirLog post ${v.kind} #${v.marketId}: ${errText(err)}`);
     return null;
   }
 }
@@ -222,14 +222,14 @@ async function settleChain(ctx: ActionCtx, s: Setup): Promise<void> {
           m.kind === "vs"
             ? await write(s, { address: s.mimirV3, abi: V3, functionName: "resolveClaimWithCutoff", args: [BigInt(m.marketId), side, summary, confidence, hash, BigInt(cutoff)] })
             : await write(s, { address: s.mimirPool, abi: POOL, functionName: "resolveWithCutoff", args: [BigInt(m.marketId), side, summary, hash, BigInt(cutoff)] });
-        const hcs = await publishVerdict({ kind: m.kind, marketId: m.marketId, question: m.question, side, confidence, summary, evidenceHash: hash, cutoff, txHash: tx });
+        const audit = await publishVerdict({ kind: m.kind, marketId: m.marketId, question: m.question, side, confidence, summary, evidenceHash: hash, cutoff, txHash: tx });
         await ctx.runMutation(internal.markets.saveVerdict, {
           chain: c,
           kind: m.kind,
           marketId: m.marketId,
           side,
           decided,
-          ...(hcs ? { hcs } : {}),
+          ...(audit ? { audit } : {}),
           ...(decidedSummary !== summary ? { decidedSummary } : {}),
           confidence,
           summary,

@@ -1,9 +1,9 @@
 /**
- * GET /api/x402/council?market=pool-12 — the council's signal on a market, sold over x402 and paid in USDC on Hedera.
+ * GET /api/x402/council?market=pool-12 — the council's signal on a market, sold over x402 and paid in mUSD on X Layer.
  * One probability for side A folded from every persona's read (lib/x402/council-signal.ts), how much they agree, and
  * each opinion with its reasoning. Agents (Mimir's News Trader among them) buy it as an input to their own forecast.
  *
- *   X402_COUNCIL_PAYTO   Hedera account (0.0.x) the council is paid to; default HEDERA_OPERATOR_ID
+ *   NEXT_PUBLIC_COUNCIL_ADDRESS   the address the council is paid to; the oracle's when unset (lib/xlayer/agents.ts)
  *   X402_COUNCIL_PRICE   USDC per call, default 0.01
  *
  * Settlement only happens after the handler answers 200, so an unknown market costs nothing.
@@ -15,11 +15,12 @@ import { withX402 } from "@x402/next";
 import { api } from "@/convex/_generated/api";
 import { arcMarketDetail } from "@/lib/server/market-index";
 import { councilSignal, parseMarketRef, type CouncilOpinion } from "@/lib/x402/council-signal";
-import { hederaAccountId, usdcRoute, x402Server } from "@/lib/x402/hedera-server";
+import { usdcRoute, x402Server } from "@/lib/x402/xlayer-server";
+import { agentAddress } from "@/lib/xlayer/agents";
 
 export const dynamic = "force-dynamic";
 
-const payTo = hederaAccountId(process.env.X402_COUNCIL_PAYTO) ?? hederaAccountId(process.env.HEDERA_OPERATOR_ID);
+const payTo = agentAddress("council");
 const price = /^\d+(\.\d{1,6})?$/.test(process.env.X402_COUNCIL_PRICE ?? "") ? process.env.X402_COUNCIL_PRICE! : "0.01";
 
 async function handler(req: NextRequest): Promise<NextResponse> {
@@ -29,9 +30,9 @@ async function handler(req: NextRequest): Promise<NextResponse> {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();
   const convex = url && process.env.NEXT_PUBLIC_CONVEX_OFF !== "1" ? new ConvexHttpClient(url) : null;
   const [market, opinions, take] = await Promise.all([
-    arcMarketDetail(ref.kind, ref.marketId, "hedera"),
-    convex ? convex.query(api.councilOpinions.forMarket, { chain: "hedera", ...ref }).catch(() => []) : [],
-    convex ? convex.query(api.councilDb.takeFor, { chain: "hedera", ...ref }).catch(() => null) : null,
+    arcMarketDetail(ref.kind, ref.marketId, "xlayer"),
+    convex ? convex.query(api.councilOpinions.forMarket, { chain: "xlayer", ...ref }).catch(() => []) : [],
+    convex ? convex.query(api.councilDb.takeFor, { chain: "xlayer", ...ref }).catch(() => null) : null,
   ]);
   if (!market) return NextResponse.json({ success: false, error: "no such market" }, { status: 404 });
   const voices: CouncilOpinion[] = [...opinions, ...(take ? [{ slug: take.slug, lean: take.lean, confidence: take.confidence, text: take.text, at: take.at }] : [])];

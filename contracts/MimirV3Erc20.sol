@@ -434,7 +434,7 @@ contract MimirV3Erc20 {
         // relay gets unlimited automatic associations, and the call would push this contract over EIP-170.
         require(_disputeWindow <= MAX_DISPUTE_WINDOW, "Mimir: dispute window too long");
         // Test chain ids 84532 and 97 and a local chain may test short windows; anywhere else a day at least.
-        if (block.chainid != 1952 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
+        if (block.chainid != 196 && block.chainid != 1952 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
             revert WindowTooShort();
         }
         disputeWindow = _disputeWindow;

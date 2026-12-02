@@ -1,59 +1,64 @@
 /**
- * The market chain: Hedera, reached over its EVM JSON-RPC relay (Hashio by default), with its own contracts
- * (docs/CHAINS.md).
+ * The market chain: X Layer, OKX's OP Stack L2 (mainnet 196 by default, testnet 1952), with Mimir's own contracts.
  *
- *   id        "hedera": the key stored with every indexed row (convex/schema.ts) and used in URLs
- *             (/arena/hedera/<kind>/<id>)
- *   usdc      Circle's USDC as a Hedera Token Service token, used through its ERC-20 facade (6 dp, pulled with
- *             transferFrom after an approve; no EIP-2612 permit). Gas is HBAR.
- *   contracts MimirPoolErc20 (two-sided pools) and MimirFees, plus MimirV3Erc20 (VS duels) when set; null until
- *             deployed. Without the pool contract the chain is disabled: no index, no oracle, no UI, never a crash.
+ *   id        "xlayer": the key stored with every indexed row (convex/schema.ts) and used in URLs
+ *             (/arena/xlayer/<kind>/<id>)
+ *   usdc      the stake token, a 6-dp ERC-20 pulled with transferFrom after an approve: mUSD (MimirUSD.sol, Mimir's
+ *             play-money token with a faucet and EIP-3009, so x402 can be paid in it) unless another token is set.
+ *             Gas is OKB.
+ *   contracts MimirPoolErc20 (two-sided pools) and MimirFees, plus MimirV3Erc20 (VS duels) when set, MimirLog (the
+ *             public audit trail) and MimirTapeGate (the TapeOut settlement circuit); null until deployed. Without the
+ *             pool contract the chain is disabled: no index, no oracle, no UI, never a crash.
  *
  * Amounts, everywhere off chain (Convex rows, quotes, the UI, agent sizing), are in one unit: USDC with 18 decimals
  * ("index units"). The indexer scales 6-dp amounts up by 1e12 on the way in; transaction builders scale back down
  * (lib/chains/amounts.ts), refusing sub-unit dust.
  *
- * Env: NEXT_PUBLIC_HEDERA_* in the browser, HEDERA_* on the backend (serverMarketChains).
+ * Env: NEXT_PUBLIC_XLAYER_* / NEXT_PUBLIC_MIMIR_* in the browser, XLAYER_* / MIMIR_* on the backend (serverMarketChains).
  *
  * Pure and isomorphic (strings only), so the browser, the routes and the Convex jobs share it.
  */
 import { getAddress } from "viem";
 
-export type MarketChainId = "hedera";
-export const MARKET_CHAIN_IDS: readonly MarketChainId[] = ["hedera"];
+export type MarketChainId = "xlayer";
+export const MARKET_CHAIN_IDS: readonly MarketChainId[] = ["xlayer"];
 export type ChainNetwork = "testnet" | "mainnet";
 
 export interface MarketChain {
   id: MarketChainId;
   /** Short name for badges and copy. */
   label: string;
-  /** The network's full name: "Hedera Testnet", "Hedera". */
+  /** The network's full name: "X Layer", "X Layer Testnet". */
   name: string;
   network: ChainNetwork;
   chainId: number;
-  /** Tried in order (a public relay can rate-limit); rpcUrl is the first. */
+  /** Tried in order (a public RPC can rate-limit); rpcUrl is the first. */
   rpcUrls: string[];
   rpcUrl: string;
-  /** HashScan for the network, e.g. https://hashscan.io/testnet. */
+  /** OKLink for the network, e.g. https://www.oklink.com/x-layer. */
   explorer: string;
   explorerName: string;
-  /** Gas is HBAR; the relay reports balances in 18-dp weibars. */
-  gas: { symbol: "HBAR"; decimals: 18 };
+  gas: { symbol: "OKB"; decimals: 18 };
   usdc: {
     kind: "erc20";
     /** On-chain decimals of the amounts the contracts take and emit. */
     decimals: 6;
     address: `0x${string}`;
-    /** The HTS token id ("0.0.429274"), for HashScan links, token association and x402 prices. */
-    tokenId: string;
-    /** What the UI calls it: "USDC" (Circle's) or "mUSD" (Mimir's testnet stake token). */
+    /** What the UI calls it: "mUSD" (Mimir's play-money token) or the configured token's symbol. */
     symbol: string;
-    permit: false;
+    /** EIP-712 domain of the token, for EIP-3009 (x402) signatures. */
+    domain: { name: string; version: string };
+    /** Whether the token is Mimir's mUSD, with its public faucet (drip()). */
+    faucet: boolean;
   };
   contracts: {
     mimirV3: `0x${string}` | null;
     mimirPool: `0x${string}` | null;
     mimirFees: `0x${string}` | null;
+    /** MimirLog: oracle verdicts, agent decisions and the x402 ledger as on-chain messages. */
+    mimirLog: `0x${string}` | null;
+    /** MimirTapeGate: the oracle proposes through it; a TapeOut circuit decides what reaches the pool. */
+    tapeGate: `0x${string}` | null;
     /** The first block worth indexing (the deploy block). */
     fromBlock: bigint;
     /** The contracts' minimum stake, in index units (18 dp). */
@@ -62,24 +67,22 @@ export interface MarketChain {
   enabled: boolean;
 }
 
-/** Circle's USDC on Hedera (HTS token, ERC-20 facade at the token's long-zero address). */
-export const HEDERA_USDC = {
-  mainnet: { tokenId: "0.0.456858", address: "0x000000000000000000000000000000000006f89a" },
-  testnet: { tokenId: "0.0.429274", address: "0x0000000000000000000000000000000000068cda" },
-} as const;
-
-export interface HederaEnv {
-  /** "mainnet", or "testnet" (default). */
+export interface XLayerEnv {
+  /** "testnet", or "mainnet" (default). */
   network?: string;
   rpcUrl?: string;
   explorer?: string;
   mimirV3?: string;
   mimirPool?: string;
   mimirFees?: string;
+  mimirLog?: string;
+  tapeGate?: string;
+  /** The stake token's address (mUSD when it is Mimir's own). */
   usdc?: string;
-  /** Another HTS stake token (6 decimals) by id, e.g. mUSD on testnet; its address is derived from the id. */
-  usdcTokenId?: string;
   usdcSymbol?: string;
+  /** EIP-712 name/version of the stake token ("Mimir USD"/"1" for mUSD). */
+  usdcName?: string;
+  usdcVersion?: string;
   fromBlock?: string;
   /** Decimal USDC, e.g. "0.1": what the contracts were deployed with. */
   minStake?: string;
@@ -89,11 +92,7 @@ const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 // Lowercased then checksummed: a hand-typed address with the wrong mixed case would otherwise make viem refuse every call.
 const addressOrNull = (v: string | undefined) => (v && ADDRESS.test(v.trim()) ? getAddress(v.trim().toLowerCase()) : null);
 const blockOf = (v: string | undefined) => (v && /^\d+$/.test(v.trim()) ? BigInt(v.trim()) : 0n);
-
-/** An HTS token's EVM address: its entity number as a long-zero address ("0.0.429274" → 0x…068cda). */
-export function tokenAddress(tokenId: string): `0x${string}` {
-  return `0x${BigInt(tokenId.split(".")[2]).toString(16).padStart(40, "0")}`;
-}
+const ZERO = "0x0000000000000000000000000000000000000000" as const;
 
 /** A comma list of RPC URLs, tried in order. */
 export function parseRpcUrls(value: string | undefined): string[] {
@@ -107,48 +106,53 @@ export function minStakeIndexUnits(value: string | undefined, fallback: bigint):
   return BigInt(m[1]) * 10n ** 18n + BigInt((m[2] ?? "").padEnd(18, "0"));
 }
 
+/** Mainnet unless "testnet" is asked for: Mimir on X Layer runs on mainnet with play-money mUSD. */
 export function parseNetwork(value: string | undefined): ChainNetwork {
-  return value?.trim() === "mainnet" ? "mainnet" : "testnet";
+  return value?.trim() === "testnet" ? "testnet" : "mainnet";
 }
 
-/** Hedera (testnet 296 by default, mainnet 295) as the market chain. Never throws: Hashio is the fallback relay. */
-export function hederaMarketChain(env: HederaEnv = {}): MarketChain {
+/** X Layer (mainnet 196 by default, testnet 1952) as the market chain. Never throws: OKX's public RPCs are the fallback. */
+export function xlayerMarketChain(env: XLayerEnv = {}): MarketChain {
   const network = parseNetwork(env.network);
   const mainnet = network === "mainnet";
   const rpcUrls = parseRpcUrls(env.rpcUrl);
-  if (!rpcUrls.length) rpcUrls.push(mainnet ? "https://mainnet.hashio.io/api" : "https://testnet.hashio.io/api");
-  // A custom stake token (mUSD) replaces Circle's USDC wholesale: id, long-zero address and symbol.
-  const custom = /^0\.0\.\d+$/.test(env.usdcTokenId?.trim() ?? "") ? env.usdcTokenId!.trim() : null;
-  const usdc = custom ? { tokenId: custom, address: tokenAddress(custom) } : HEDERA_USDC[network];
+  if (!rpcUrls.length) {
+    rpcUrls.push(...(mainnet ? ["https://rpc.xlayer.tech", "https://xlayerrpc.okx.com"] : ["https://testrpc.xlayer.tech/terigon", "https://xlayertestrpc.okx.com/terigon"]));
+  }
+  const usdc = addressOrNull(env.usdc);
   const contracts = {
     mimirV3: addressOrNull(env.mimirV3),
     mimirPool: addressOrNull(env.mimirPool),
     mimirFees: addressOrNull(env.mimirFees),
+    mimirLog: addressOrNull(env.mimirLog),
+    tapeGate: addressOrNull(env.tapeGate),
     fromBlock: blockOf(env.fromBlock),
     minStakeWei: minStakeIndexUnits(env.minStake, 100_000_000_000_000_000n),
   };
+  const symbol = env.usdcSymbol?.trim() || "mUSD";
+  const musd = symbol === "mUSD";
   return {
-    id: "hedera",
-    label: "Hedera",
-    name: mainnet ? "Hedera" : "Hedera Testnet",
+    id: "xlayer",
+    label: "X Layer",
+    name: mainnet ? "X Layer" : "X Layer Testnet",
     network,
-    chainId: mainnet ? 295 : 296,
+    chainId: mainnet ? 196 : 1952,
     rpcUrls,
     rpcUrl: rpcUrls[0],
-    explorer: env.explorer?.trim() || `https://hashscan.io/${network}`,
-    explorerName: "HashScan",
-    gas: { symbol: "HBAR", decimals: 18 },
+    explorer: env.explorer?.trim() || `https://www.oklink.com/${mainnet ? "x-layer" : "x-layer-testnet"}`,
+    explorerName: "OKLink",
+    gas: { symbol: "OKB", decimals: 18 },
     usdc: {
       kind: "erc20",
       decimals: 6,
-      address: custom ? getAddress(usdc.address) : (addressOrNull(env.usdc) ?? getAddress(usdc.address)),
-      tokenId: usdc.tokenId,
-      symbol: env.usdcSymbol?.trim() || (custom ? "mUSD" : "USDC"),
-      permit: false,
+      address: usdc ?? ZERO,
+      symbol,
+      domain: { name: env.usdcName?.trim() || (musd ? "Mimir USD" : symbol), version: env.usdcVersion?.trim() || (musd ? "1" : "2") },
+      faucet: musd,
     },
     contracts,
     // Pools are the market; VS duels switch on when MimirV3 is configured too.
-    enabled: Boolean(contracts.mimirPool),
+    enabled: Boolean(contracts.mimirPool && usdc),
   };
 }
 
@@ -160,60 +164,63 @@ export interface MarketChains {
   defaultChain: MarketChainId;
 }
 
-export function marketChains(env: { hedera: HederaEnv }): MarketChains {
-  const hedera = hederaMarketChain(env.hedera);
-  return { chains: { hedera }, enabled: hedera.enabled ? ["hedera"] : [], defaultChain: "hedera" };
+export function marketChains(env: { xlayer: XLayerEnv }): MarketChains {
+  const xlayer = xlayerMarketChain(env.xlayer);
+  return { chains: { xlayer }, enabled: xlayer.enabled ? ["xlayer"] : [], defaultChain: "xlayer" };
 }
 
 // Literal `process.env.NEXT_PUBLIC_*` reads: Next inlines only those into the browser bundle.
 export const MARKET_CHAINS: MarketChains = marketChains({
-  hedera: {
-    network: process.env.NEXT_PUBLIC_HEDERA_NETWORK,
-    rpcUrl: process.env.NEXT_PUBLIC_HEDERA_RPC,
-    explorer: process.env.NEXT_PUBLIC_HEDERA_EXPLORER,
+  xlayer: {
+    network: process.env.NEXT_PUBLIC_XLAYER_NETWORK,
+    rpcUrl: process.env.NEXT_PUBLIC_XLAYER_RPC,
+    explorer: process.env.NEXT_PUBLIC_XLAYER_EXPLORER,
     mimirV3: process.env.NEXT_PUBLIC_MIMIR_V3_ADDRESS,
     mimirPool: process.env.NEXT_PUBLIC_MIMIR_POOL_ADDRESS,
     mimirFees: process.env.NEXT_PUBLIC_MIMIR_FEES_ADDRESS,
+    mimirLog: process.env.NEXT_PUBLIC_MIMIR_LOG_ADDRESS,
+    tapeGate: process.env.NEXT_PUBLIC_MIMIR_TAPE_GATE_ADDRESS,
     usdc: process.env.NEXT_PUBLIC_MIMIR_USDC_ADDRESS,
-    usdcTokenId: process.env.NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID,
     usdcSymbol: process.env.NEXT_PUBLIC_MIMIR_USDC_SYMBOL,
+    usdcName: process.env.NEXT_PUBLIC_MIMIR_USDC_NAME,
+    usdcVersion: process.env.NEXT_PUBLIC_MIMIR_USDC_VERSION,
     fromBlock: process.env.NEXT_PUBLIC_MIMIR_FROM_BLOCK,
     minStake: process.env.NEXT_PUBLIC_MIMIR_MIN_STAKE,
   },
 });
 
-/** The stake token's symbol for UI copy: "mUSD" (Mimir's testnet token) or "USDC" (Circle's). */
-export const STAKE_TOKEN = MARKET_CHAINS.chains.hedera.usdc.symbol;
-
-/** Whether the stake token is Circle's USDC (its faucet and issuer apply), not a custom token like mUSD. */
-export const isCircleUsdc = (chain: MarketChain): boolean => chain.usdc.tokenId === HEDERA_USDC[chain.network].tokenId;
+/** The stake token's symbol for UI copy: "mUSD" (Mimir's play-money token) unless another token is configured. */
+export const STAKE_TOKEN = MARKET_CHAINS.chains.xlayer.usdc.symbol;
 
 /** The backend's view (Convex jobs, server routes that run there): the same chain from the non-public env names. */
 export function serverMarketChains(e: Record<string, string | undefined> = process.env): MarketChains {
   return marketChains({
-    hedera: {
-      network: e.HEDERA_NETWORK,
-      rpcUrl: e.HEDERA_RPC,
-      mimirV3: e.MIMIR_V3_ADDRESS,
-      mimirPool: e.MIMIR_POOL_ADDRESS,
-      mimirFees: e.MIMIR_FEES_ADDRESS,
-      usdc: e.MIMIR_USDC_ADDRESS,
-      usdcTokenId: e.MIMIR_USDC_TOKEN_ID ?? e.NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID,
+    xlayer: {
+      network: e.XLAYER_NETWORK ?? e.NEXT_PUBLIC_XLAYER_NETWORK,
+      rpcUrl: e.XLAYER_RPC,
+      mimirV3: e.MIMIR_V3_ADDRESS ?? e.NEXT_PUBLIC_MIMIR_V3_ADDRESS,
+      mimirPool: e.MIMIR_POOL_ADDRESS ?? e.NEXT_PUBLIC_MIMIR_POOL_ADDRESS,
+      mimirFees: e.MIMIR_FEES_ADDRESS ?? e.NEXT_PUBLIC_MIMIR_FEES_ADDRESS,
+      mimirLog: e.MIMIR_LOG_ADDRESS ?? e.NEXT_PUBLIC_MIMIR_LOG_ADDRESS,
+      tapeGate: e.MIMIR_TAPE_GATE_ADDRESS ?? e.NEXT_PUBLIC_MIMIR_TAPE_GATE_ADDRESS,
+      usdc: e.MIMIR_USDC_ADDRESS ?? e.NEXT_PUBLIC_MIMIR_USDC_ADDRESS,
       usdcSymbol: e.MIMIR_USDC_SYMBOL ?? e.NEXT_PUBLIC_MIMIR_USDC_SYMBOL,
-      fromBlock: e.MIMIR_FROM_BLOCK,
-      minStake: e.MIMIR_MIN_STAKE,
+      usdcName: e.MIMIR_USDC_NAME ?? e.NEXT_PUBLIC_MIMIR_USDC_NAME,
+      usdcVersion: e.MIMIR_USDC_VERSION ?? e.NEXT_PUBLIC_MIMIR_USDC_VERSION,
+      fromBlock: e.MIMIR_FROM_BLOCK ?? e.NEXT_PUBLIC_MIMIR_FROM_BLOCK,
+      minStake: e.MIMIR_MIN_STAKE ?? e.NEXT_PUBLIC_MIMIR_MIN_STAKE,
     },
   });
 }
 
-export const isMarketChainId = (v: unknown): v is MarketChainId => v === "hedera";
+export const isMarketChainId = (v: unknown): v is MarketChainId => v === "xlayer";
 
 /** The chain's config from the public registry (browser and routes). */
-export const marketChain = (id: MarketChainId = "hedera"): MarketChain => MARKET_CHAINS.chains[id];
+export const marketChain = (id: MarketChainId = "xlayer"): MarketChain => MARKET_CHAINS.chains[id];
 
-/** HashScan paths: /transaction/<hash>, /account/<0x address>. */
+/** OKLink paths: /tx/<hash>, /address/<0x address>. */
 export function explorerUrl(chain: MarketChain, kind: "tx" | "address", id: string): string {
-  return `${chain.explorer}/${kind === "tx" ? "transaction" : "account"}/${id}`;
+  return `${chain.explorer}/${kind}/${id}`;
 }
 
 /** The market contract for a kind, or null when not configured. */

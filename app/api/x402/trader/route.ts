@@ -1,22 +1,21 @@
 /**
- * GET /api/x402/trader?market=pool-12 — a fresh forecast from the News Trader, sold over x402 and paid in USDC on
- * Hedera to the trader's own account. Each call reads the latest headlines and runs the trader's model on the market
+ * GET /api/x402/trader?market=pool-12 — a fresh forecast from the News Trader, sold over x402 and paid in mUSD on
+ * X Layer to the trader's own wallet. Each call reads the latest headlines and runs the trader's model on the market
  * (lib/trader/news.ts, lib/trader/estimate.ts), so the sale pays for the inference it triggers.
  *
- * Where the money goes is not configured here: it is the `hedera.account` record of trader.<ENS parent>
- * (lib/ens/agents.ts), read at request time; X402_TRADER_PAYTO is only the fallback when ENS is unreachable.
+ * The money goes to the trader's public address (NEXT_PUBLIC_TRADER_ADDRESS, lib/xlayer/agents.ts).
  *
  *   X402_TRADER_PRICE   USDC per forecast, default 0.05
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { withX402 } from "@x402/next";
 
-import { agentHederaAccount } from "@/lib/ens/agents";
 import { arcMarketDetail } from "@/lib/server/market-index";
 import { estimateMarket } from "@/lib/trader/estimate";
 import { fetchHeadlines } from "@/lib/trader/news";
 import { parseMarketRef } from "@/lib/x402/council-signal";
-import { hederaAccountId, usdcRoute, x402Server } from "@/lib/x402/hedera-server";
+import { usdcRoute, x402Server } from "@/lib/x402/xlayer-server";
+import { agentAddress } from "@/lib/xlayer/agents";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,8 +23,8 @@ export const maxDuration = 60;
 const price = /^\d+(\.\d{1,6})?$/.test(process.env.X402_TRADER_PRICE ?? "") ? process.env.X402_TRADER_PRICE! : "0.05";
 
 async function payTo(): Promise<string> {
-  const account = (await agentHederaAccount("trader")) ?? hederaAccountId(process.env.X402_TRADER_PAYTO);
-  if (!account) throw new Error("the trader's Hedera account is not published (trader ENS record hedera.account)");
+  const account = agentAddress("trader");
+  if (!account) throw new Error("the trader's address is not configured (NEXT_PUBLIC_TRADER_ADDRESS)");
   return account;
 }
 
@@ -33,7 +32,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
   const ref = parseMarketRef(req.nextUrl.searchParams.get("market"));
   if (!ref) return NextResponse.json({ success: false, error: "market must be like pool-12" }, { status: 400 });
   // From the index, or straight from the chain when the backend is off.
-  const market = await arcMarketDetail(ref.kind, ref.marketId, "hedera").catch(() => null);
+  const market = await arcMarketDetail(ref.kind, ref.marketId, "xlayer").catch(() => null);
   if (!market) return NextResponse.json({ success: false, error: "no such market" }, { status: 404 });
   const headlines = await fetchHeadlines(market.question).catch(() => []);
   const estimate = await estimateMarket(market, headlines).catch(() => null);

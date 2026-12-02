@@ -338,8 +338,8 @@ contract MimirPoolErc20 {
         (bool associated, ) = address(_usdc).call(abi.encodeWithSignature("associate()"));
         associated;
         if (_disputeWindow > MAX_DISPUTE_WINDOW) revert DisputeWindowTooLong();
-        // X Layer testnet (1952) and a local chain may test short windows; anywhere else a day at least.
-        if (block.chainid != 1952 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
+        // X Layer (196, play-money mUSD only), its testnet (1952) and a local chain may use short windows; anywhere else a day at least.
+        if (block.chainid != 196 && block.chainid != 1952 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
             revert WindowTooShort();
         }
         disputeWindow = _disputeWindow;

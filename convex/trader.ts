@@ -1,13 +1,13 @@
 "use node";
 
-// The News Trader: an AI agent with its own Hedera account that trades Mimir's pools on breaking news.
+// The News Trader: an AI agent with its own X Layer wallet that trades Mimir's pools on breaking news.
 // Each tick it takes a few open pools it has not looked at lately, reads the last 72 hours of headlines for each
 // (lib/trader/news.ts), forecasts the outcome without seeing the pool's odds (lib/trader/estimate.ts), and stakes only
 // where its forecast beats the pool by a clear edge, sized by parimutuel Kelly inside hard guardrails
 // (lib/trader/decide.ts). Stakes go out from its own key (approve exact + stake). Trades above the approval threshold
 // wait for a human (`npx convex run trader:approve '{"id":"…"}'`). Every decision, skips included, is recorded and
-// published on the HCS agent topic.
-// Env: TRADER_KEY (ECDSA, its Hedera account), the LLM keys, HCS_AGENT_TOPIC + HEDERA_OPERATOR_*, guardrails
+// posted to MimirLog's agent topic on X Layer.
+// Env: TRADER_KEY (its wallet key), the LLM keys, MIMIR_LOG_ADDRESS + ORACLE_KEY (the log writer), X402_COUNCIL_URL, guardrails
 // TRADER_MAX_STAKE_USDC, TRADER_DAILY_USDC, TRADER_APPROVAL_USDC, TRADER_MIN_EDGE, TRADER_MAX_PER_TICK;
 // MIMIR_PAUSE_TRADER=1 to stop, TRADER_DRY_RUN=1 to decide without sending.
 import { v } from "convex/values";
@@ -21,10 +21,9 @@ import { indexToUsd, usdToIndex } from "../lib/chains/amounts";
 import { agentActionCalls } from "../lib/chains/calls";
 import { chainTransport, usdcAllowanceWei, usdcBalanceWei, viemChainOf } from "../lib/chains/client";
 import { serverMarketChains, type MarketChain } from "../lib/chains/registry";
-import { agentHederaAccount, resolveAgent } from "../lib/ens/agents";
-import { submitHcs } from "../lib/hedera/hcs";
+import { postLog } from "../lib/xlayer/log";
 import type { CouncilSignal } from "../lib/x402/council-signal";
-import { hederaPaidFetch } from "../lib/x402/hedera-client";
+import { xlayerPaidFetch } from "../lib/x402/xlayer-client";
 import { DEFAULT_GUARDRAILS, decideTrade, type TraderGuardrails } from "../lib/trader/decide";
 import { estimateMarket } from "../lib/trader/estimate";
 import { fetchHeadlines } from "../lib/trader/news";
@@ -76,26 +75,26 @@ const errText = (e: unknown) => ((e as { shortMessage?: string; message?: string
 
 async function publish(kind: string, body: Record<string, unknown>) {
   try {
-    return (await submitHcs("agent", kind, body)) ?? undefined;
+    const r = await postLog("agent", kind, body);
+    return r ? { log: r.log, topic: r.topic, sequence: r.sequence, tx: r.tx } : undefined;
   } catch (err) {
-    console.warn(`[trader] HCS publish: ${errText(err)}`);
+    console.warn(`[trader] MimirLog post: ${errText(err)}`);
     return undefined;
   }
 }
 
-type Buyer = ReturnType<typeof hederaPaidFetch> | null;
+type Buyer = ReturnType<typeof xlayerPaidFetch> | null;
 
 /**
- * The council's x402 endpoint from ENS (council.<parent> `agent-endpoint[x402]`), falling back to X402_COUNCIL_URL,
- * and a fetch that pays it from the trader's own Hedera account (its account id from trader.<parent>).
+ * The council's x402 endpoint (X402_COUNCIL_URL, e.g. https://xlayer.mimirmarkets.xyz/api/x402/council) and a fetch
+ * that pays it in mUSD from the trader's own wallet.
  */
 async function councilBuyer(): Promise<{ url: string; get: NonNullable<Buyer> } | null> {
   const key = process.env.TRADER_KEY?.trim();
   if (!key || process.env.TRADER_BUY_COUNCIL === "0") return null;
-  const [council, accountId] = await Promise.all([resolveAgent("council").catch(() => null), agentHederaAccount("trader")]);
-  const url = council?.records["agent-endpoint[x402]"] ?? process.env.X402_COUNCIL_URL?.trim();
-  if (!url || !accountId) return null;
-  return { url, get: hederaPaidFetch({ accountId, privateKey: key, maxUsdc: Number(process.env.TRADER_MAX_SIGNAL_USDC ?? 0.05), buyer: "trader" }) };
+  const url = process.env.X402_COUNCIL_URL?.trim();
+  if (!url) return null;
+  return { url, get: xlayerPaidFetch({ privateKey: key, maxUsdc: Number(process.env.TRADER_MAX_SIGNAL_USDC ?? 0.05), buyer: "trader" }) };
 }
 
 /** Buys the council signal for a market; null when it is not for sale, has no voices yet, or the payment fails. */
@@ -115,7 +114,7 @@ async function buyCouncil(buyer: Awaited<ReturnType<typeof councilBuyer>>, m: Ma
 
 async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: Market, g: TraderGuardrails, dryRun: boolean, buyer: Awaited<ReturnType<typeof councilBuyer>>) {
   const now = Date.now();
-  const base = { chain: "hedera" as const, kind: m.kind, marketId: m.marketId, question: m.question, at: now };
+  const base = { chain: "xlayer" as const, kind: m.kind, marketId: m.marketId, question: m.question, at: now };
   const [headlines, council] = await Promise.all([fetchHeadlines(m.question).catch(() => []), buyCouncil(buyer, m)]);
   const estimate = await estimateMarket(m, headlines, council).catch((err) => (console.warn(`[trader] estimate #${m.marketId}: ${errText(err)}`), null));
   if (!estimate) {
@@ -153,7 +152,7 @@ async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: 
     ...(decision.action !== "skip" ? { side: decision.side, stakeUsd: decision.stakeUsd, expectedProfitUsd: decision.expectedProfitUsd } : {}),
     ...(txHash ? { txHash } : {}),
   };
-  const hcs = await publish("trade", {
+  const audit = await publish("trade", {
     agent: t.account.address,
     market: `pool-${m.marketId}`,
     question: m.question,
@@ -169,7 +168,7 @@ async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: 
     rationale: estimate.rationale,
     tx: txHash,
   });
-  await ctx.runMutation(internal.traderDb.record, { ...row, ...(hcs ? { hcs } : {}) });
+  await ctx.runMutation(internal.traderDb.record, { ...row, ...(audit ? { audit } : {}) });
   console.log(`[trader] pool #${m.marketId}: ${action} ${row.stakeUsd ?? ""} ${reason}`);
 }
 
@@ -179,12 +178,12 @@ export const tick = internalAction({
   handler: async (ctx, { reconsider }): Promise<void> => {
     const e = process.env;
     if (e.MIMIR_BACKEND_OFF === "1" || e.MIMIR_PAUSE_TRADER === "1") return;
-    const chain = serverMarketChains().chains.hedera;
+    const chain = serverMarketChains().chains.xlayer;
     const t = trader(chain);
     if (!chain.enabled || !t) return;
     const now = Date.now();
     const [open, recent, held] = await Promise.all([
-      ctx.runQuery(internal.markets.openMarkets, { closesAfter: Math.floor(now / 1000) + LEAD_SECONDS, chain: "hedera" }),
+      ctx.runQuery(internal.markets.openMarkets, { closesAfter: Math.floor(now / 1000) + LEAD_SECONDS, chain: "xlayer" }),
       ctx.runQuery(internal.traderDb.recentlyDecided, { since: now - REEVAL_MS }),
       ctx.runQuery(internal.traderDb.heldMarkets, {}),
     ]);
@@ -214,7 +213,7 @@ export const approve = internalAction({
       await ctx.runMutation(internal.traderDb.settleProposal, { id, action: "rejected", reason: "rejected by a human" });
       return;
     }
-    const chain = serverMarketChains().chains.hedera;
+    const chain = serverMarketChains().chains.xlayer;
     const t = trader(chain);
     if (!t) throw new Error("TRADER_KEY is not set");
     // Claimed before anything is sent; if this action dies mid-send the row stays "approving": held, and counted as spent.
