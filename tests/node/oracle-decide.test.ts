@@ -67,7 +67,7 @@ test("Polymarket settles from UMA's resolution, waits, then refunds", async () =
   const claim = {
     deadline,
     createdAt: deadline - 10 * 86_400,
-    question: "Per Polymarket (closes on or before Jan 15, 2027): Will the Fed cut rates at the December 2026 meeting?",
+    question: "Will the Fed cut rates at the December 2026 meeting?",
     creatorPosition: "Yes: resolves YES",
     counterPosition: "No: resolves NO",
   };

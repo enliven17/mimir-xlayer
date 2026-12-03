@@ -153,19 +153,19 @@ test("ranking does not mutate its input", () => {
 test("a candidate drafts a claim that states its settlement and close date", () => {
   const c = toCandidate(raw(), NOW)!;
   const d = polymarketDraft(c)!;
-  assert.match(d.question, /^Per Polymarket \(closes on or before Oct 18, 2026\): Will the Fed cut rates/);
+  assert.match(d.question, /^Will the Fed cut rates/);
   assert.equal(d.resolutionUrl, polymarketApiUrl("fed-cut-december-2026"));
   assert.equal(d.resolutionUrl, "https://gamma-api.polymarket.com/markets?slug=fed-cut-december-2026");
   assert.equal(d.deadline, Math.floor(c.endDate / 1000));
   assert.ok(Number.isInteger(d.deadline));
   // Not "sports": that category would take the 12h match grace, not the 72h UMA one.
   assert.equal(d.category, "custom");
-  assert.match(d.creatorPosition, /YES/);
-  assert.match(d.counterPosition, /NO/);
+  assert.match(d.creatorPosition, /^Yes$/);
+  assert.match(d.counterPosition, /^No$/);
 });
 
 test("a question too long for the program is not drafted", () => {
-  const c = toCandidate(raw({ question: `Will ${"x".repeat(190)}?` }), NOW)!;
+  const c = toCandidate(raw({ question: `Will ${"x".repeat(300)}?` }), NOW)!;
   assert.equal(polymarketDraft(c), null);
 });
 

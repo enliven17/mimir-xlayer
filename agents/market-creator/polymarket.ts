@@ -183,27 +183,26 @@ export async function fetchPolymarketCandidates(limit = 12, now = Date.now()): P
 /**
  * A chain-ready claim from a candidate, or null when it does not fit.
  *
- * The question keeps Polymarket's wording and names the settlement and the
- * close date up front, so the claim states its own rule (there is no separate
- * rule field on chain). The deadline is the market's own end date: betting
- * closes when trading does, and the oracle then waits for UMA.
+ * The title is the question itself; where it settles from (the linked Polymarket
+ * record, after UMA) is the market's resolution source and settlement rule, shown
+ * on the market page, not branding in the title. The deadline is the market's own
+ * end date: betting closes when trading does, and the oracle then waits for UMA.
  */
 export function polymarketDraft(c: PolymarketCandidate): DraftClaim | null {
-  const closes = formatDay(c.endDate);
-  const question = `Per Polymarket (closes on or before ${closes}): ${c.question}`;
+  const question = c.question.trim();
   if (Buffer.byteLength(question, "utf8") > MAX_QUESTION_BYTES) return null;
   const short = clampBytes(c.question.replace(/\?$/, ""), 60);
   return {
     question,
-    creatorPosition: "Yes: Polymarket resolves this market YES",
-    counterPosition: "No: Polymarket resolves this market NO",
+    creatorPosition: "Yes",
+    counterPosition: "No",
     // Not "sports" even for sports markets: that category takes the oracle's 12h
     // match grace, and a UMA resolution needs the 72h Polymarket one.
     category: "custom",
     resolutionUrl: polymarketApiUrl(c.slug),
     settlementRule:
       `Resolve from the linked Polymarket API record once the market is closed and UMA has resolved it: ` +
-      `Side A wins if the Yes outcome settles at 1, Side B if No does. Deadline ${new Date(c.endDate).toISOString()} UTC.`,
+      `Side A wins if the Yes outcome settles at 1, Side B if No does. Closes ${formatDay(c.endDate)} (${new Date(c.endDate).toISOString()} UTC).`,
     deadline: toDeadline(c.endDate),
     source: "polymarket",
     label: `${short} (${Math.round(c.probability * 100)}% yes)`,
