@@ -92,37 +92,3 @@ export interface LogMessage {
   body: Record<string, unknown> | null;
 }
 
-/** Blocks per eth_getLogs window: public X Layer RPCs cap the range. */
-const LOG_WINDOW = 10_000n;
-
-/**
- * The most recent messages on `topic`, newest first, read from the chain's event logs (no Mimir database involved).
- * Scans back from the head in windows until `limit` messages or the deploy block.
- */
-export async function readLog(topic: LogTopic, limit = 200, env: Record<string, string | undefined> = process.env): Promise<LogMessage[]> {
-  const chain = serverMarketChains(env).chains.xlayer;
-  const address = chain.contracts.mimirLog;
-  if (!address) return [];
-  const client = chainPublicClient(chain);
-  const head = await client.getBlockNumber();
-  const floor = chain.contracts.fromBlock;
-  const out: LogMessage[] = [];
-  const times = new Map<bigint, number>();
-  for (let to = head; to >= floor && out.length < limit; to -= LOG_WINDOW) {
-    const from = to - LOG_WINDOW + 1n > floor ? to - LOG_WINDOW + 1n : floor;
-    const logs = await client.getContractEvents({ address, abi: MIMIR_LOG_ABI, eventName: "Message", args: { topic: LOG_TOPIC_INDEX[topic] }, fromBlock: from, toBlock: to });
-    for (const l of logs.reverse()) {
-      if (!times.has(l.blockNumber)) times.set(l.blockNumber, Number((await client.getBlock({ blockNumber: l.blockNumber })).timestamp) * 1000);
-      let body: Record<string, unknown> | null = null;
-      try {
-        body = JSON.parse(l.args.message ?? "") as Record<string, unknown>;
-      } catch {
-        body = null;
-      }
-      out.push({ sequence: Number(l.args.sequence), at: times.get(l.blockNumber)!, sender: l.args.sender!, tx: l.transactionHash, body });
-      if (out.length >= limit) break;
-    }
-    if (from === floor) break;
-  }
-  return out;
-}

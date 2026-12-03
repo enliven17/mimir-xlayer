@@ -2,9 +2,10 @@
  * The x402 ledger as the /revenue page shows it, read back from MimirLog's ledger topic on X Layer (lib/xlayer/log.ts):
  * every paid call Mimir's agents sold (`x402-sale`, written by lib/x402/xlayer-server.ts) and bought (`x402-purchase`,
  * by lib/x402/xlayer-client.ts), in chain order. Nothing here comes from Mimir's own database, so anyone can recompute
- * it from the chain's event logs. Pure (tests/node/x402-ledger.test.ts) apart from `readLedger`.
+ * it from the chain's event logs (each entry carries its X Layer transaction); the indexer caches them in Convex
+ * (auditMessages) because public RPCs cap log reads at 100 blocks. Pure (tests/node/x402-ledger.test.ts).
  */
-import { readLog, type LogMessage } from "../xlayer/log";
+import type { LogMessage } from "../xlayer/log";
 
 export interface LedgerEntry {
   kind: "sale" | "purchase";
@@ -91,11 +92,17 @@ export function summarizeLedger(entries: LedgerEntry[], recent = 25): LedgerSumm
   };
 }
 
-/** Every x402 message on MimirLog's ledger topic, newest first, up to `max`. Server side (eth_getLogs). */
-export async function readLedger(max = 2000): Promise<LedgerEntry[]> {
+/** Ledger entries from indexed MimirLog rows (convex/audit.ts ledger), newest first. */
+export function ledgerFromRows(rows: Array<{ sequence: number; at: number; message: string; tx: string }>): LedgerEntry[] {
   const out: LedgerEntry[] = [];
-  for (const m of await readLog("ledger", max)) {
-    const e = parseLedgerMessage(m);
+  for (const r of rows) {
+    let body: Record<string, unknown> | null = null;
+    try {
+      body = JSON.parse(r.message) as Record<string, unknown>;
+    } catch {
+      body = null;
+    }
+    const e = parseLedgerMessage({ sequence: r.sequence, at: r.at, body });
     if (e) out.push(e);
   }
   return out;

@@ -12,15 +12,17 @@ import { internalAction, type ActionCtx } from "./_generated/server";
 import { chainTransport } from "../lib/chains/client";
 import { serverMarketChains, type MarketChainId } from "../lib/chains/registry";
 import { eventRow, POOL_ABI, V3_ABI, type DecodedLog, type Kind } from "../lib/chains/indexer";
+import { LOG_TOPIC_INDEX, MIMIR_LOG_ABI } from "../lib/xlayer/log";
 import { jevEnabled } from "../lib/jev";
 import { triageMarket } from "../lib/jev-triage";
 import { vChain } from "./schema";
 import { readPool, readVs } from "../lib/chains/snapshot";
 
-// Public X Layer RPCs cap eth_getLogs ranges, so logs are read in fixed chunks.
-// shortcut: fixed chunk and per-run cap; lower CHUNK if the RPC refuses the range, raise it with a keyed provider.
-const CHUNK = 500n;
+// Every public X Layer RPC caps eth_getLogs at 100 blocks (~100 s at 1 s blocks), so logs are read in 100-block chunks.
+// shortcut: fixed chunk and per-run cap (4,000 blocks, ~67 min of catch-up); raise CHUNK with a keyed provider.
+const CHUNK = 100n;
 const MAX_CHUNKS = 40;
+const TOPIC_NAME = Object.fromEntries(Object.entries(LOG_TOPIC_INDEX).map(([k, i]) => [i, k])) as Record<number, string>;
 export const sync = internalAction({
   args: { chain: v.optional(vChain) },
   handler: async (ctx, args) => {
@@ -33,6 +35,7 @@ export const sync = internalAction({
     const { mimirPool, fromBlock } = cfg.contracts as { mimirPool: `0x${string}`; fromBlock: bigint };
     // VS duels only where MimirV3 is deployed: without it, no VS log is read and no VS market is indexed.
     const mimirV3 = cfg.contracts.mimirV3;
+    const mimirLog = cfg.contracts.mimirLog;
     const client = createPublicClient({ transport: chainTransport(cfg) });
 
     const cursor = await ctx.runQuery(internal.markets.cursor, { name: chainId });
@@ -45,10 +48,12 @@ export const sync = internalAction({
     for (let i = 0; i < MAX_CHUNKS && from <= head; i++) {
       const to = from + CHUNK - 1n < head ? from + CHUNK - 1n : head;
       // No topic filter: the RPC's range limit is far lower with one, so take every log and keep the known events.
-      const [v3Raw, poolRaw] = await Promise.all([
+      const [v3Raw, poolRaw, logRaw] = await Promise.all([
         mimirV3 ? client.getLogs({ address: mimirV3, fromBlock: from, toBlock: to }) : Promise.resolve([]),
         client.getLogs({ address: mimirPool, fromBlock: from, toBlock: to }),
+        mimirLog ? client.getLogs({ address: mimirLog, fromBlock: from, toBlock: to }) : Promise.resolve([]),
       ]);
+      const auditLogs = parseEventLogs({ abi: MIMIR_LOG_ABI, logs: logRaw, eventName: "Message", strict: false });
       const v3Logs = parseEventLogs({ abi: V3_ABI, logs: v3Raw, strict: false });
       const poolLogs = parseEventLogs({ abi: POOL_ABI, logs: poolRaw, strict: false });
       const logs = [
@@ -75,9 +80,16 @@ export const sync = internalAction({
         positions.push(...snap.positions);
       }
 
+      // An empty chunk costs no Convex call: the cursor moves with the next non-empty chunk or the run's last one.
+      const last = i === MAX_CHUNKS - 1 || to >= head;
+      if (!logs.length && !auditLogs.length && !last) {
+        from = to + 1n;
+        continue;
+      }
+
       // Block times for the activity feed: one read per block that has a log.
       const times = new Map<bigint, number>();
-      for (const b of new Set(logs.map(({ log }) => log.blockNumber))) {
+      for (const b of new Set([...logs.map(({ log }) => log.blockNumber), ...auditLogs.map((l) => l.blockNumber)])) {
         times.set(b, Number((await client.getBlock({ blockNumber: b })).timestamp));
       }
 
@@ -87,6 +99,15 @@ export const sync = internalAction({
         markets,
         positions,
         events: logs.map(({ kind, log }) => ({ ...eventRow(cfg, kind, log), at: times.get(log.blockNumber) })),
+        audit: auditLogs.map((l) => ({
+          topic: TOPIC_NAME[Number(l.args.topic)] ?? String(l.args.topic),
+          sequence: Number(l.args.sequence),
+          sender: String(l.args.sender).toLowerCase(),
+          tx: l.transactionHash,
+          block: Number(l.blockNumber),
+          at: (times.get(l.blockNumber) ?? 0) * 1000,
+          message: String(l.args.message ?? "").slice(0, 4096),
+        })),
       });
       await notifyTelegram(ctx, changes);
       await triageNew(ctx, changes);

@@ -33,9 +33,14 @@ export const apply = internalMutation({
     markets: v.array(schema.tables.markets.validator),
     positions: v.array(schema.tables.positions.validator),
     events: v.array(schema.tables.marketEvents.validator),
+    audit: v.optional(v.array(schema.tables.auditMessages.validator)),
   },
-  handler: async (ctx, { name, block, markets, positions, events }) => {
+  handler: async (ctx, { name, block, markets, positions, events, audit }) => {
     await assertMarketDeployment(ctx);
+    for (const a of audit ?? []) {
+      const seen = await ctx.db.query("auditMessages").withIndex("by_topic_seq", (q) => q.eq("topic", a.topic).eq("sequence", a.sequence)).first();
+      if (!seen) await ctx.db.insert("auditMessages", a);
+    }
     // What changed, for Telegram (arcSync posts these to /api/telegram/market-events).
     const changes: Array<{ type: "new" | "proposed" | "resolved" | "cancelled"; chain: Chain; kind: "vs" | "pool"; marketId: number }> = [];
     for (const p of positions) {

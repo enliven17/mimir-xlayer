@@ -210,6 +210,20 @@ export default defineSchema({
   /** One row per indexer (name = the chain id, "xlayer"): the last block fully applied. */
   indexerCursor: defineTable({ name: v.string(), block: v.number() }).index("by_name", ["name"]),
 
+  /**
+   * MimirLog's messages (contracts/MimirLog.sol) as the indexer reads them from X Layer: a cache of the on-chain audit
+   * trail, so pages need not scan the chain (public RPCs cap eth_getLogs at 100 blocks). `tx` links each to the chain.
+   */
+  auditMessages: defineTable({
+    topic: v.string(),
+    sequence: v.number(),
+    sender: v.string(),
+    tx: v.string(),
+    block: v.number(),
+    at: v.number(),
+    message: v.string(),
+  }).index("by_topic_seq", ["topic", "sequence"]),
+
   discoveryFollows: defineTable({ owner: v.string(), target: v.string(), at: v.number() }).index("by_owner", ["owner"]).index("by_owner_target", ["owner", "target"]),
   discoverySignals: defineTable({ marketChain: chain, marketKind: kind, marketId: v.number(), category: v.string(), slug: v.optional(v.string()),
     type: v.string(), text: v.string(), at: v.number() }).index("by_at", ["at"]),

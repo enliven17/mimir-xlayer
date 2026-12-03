@@ -12,6 +12,7 @@ import type * as admin from "../admin.js";
 import type * as agentApi from "../agentApi.js";
 import type * as agentApiDb from "../agentApiDb.js";
 import type * as appStore from "../appStore.js";
+import type * as audit from "../audit.js";
 import type * as council from "../council.js";
 import type * as councilDb from "../councilDb.js";
 import type * as councilOpinions from "../councilOpinions.js";
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   agentApi: typeof agentApi;
   agentApiDb: typeof agentApiDb;
   appStore: typeof appStore;
+  audit: typeof audit;
   council: typeof council;
   councilDb: typeof councilDb;
   councilOpinions: typeof councilOpinions;
