@@ -29,11 +29,13 @@ async function handler(req: NextRequest): Promise<NextResponse> {
   // The market from the index, or straight from the chain when the backend is off; opinions only exist in the backend.
   const url = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();
   const convex = url && process.env.NEXT_PUBLIC_CONVEX_OFF !== "1" ? new ConvexHttpClient(url) : null;
+  console.info(`[x402] ${new Date().toISOString().slice(11, 23)} council handler start`);
   const [market, opinions, take] = await Promise.all([
     arcMarketDetail(ref.kind, ref.marketId, "xlayer"),
     convex ? convex.query(api.councilOpinions.forMarket, { chain: "xlayer", ...ref }).catch(() => []) : [],
     convex ? convex.query(api.councilDb.takeFor, { chain: "xlayer", ...ref }).catch(() => null) : null,
   ]);
+  console.info(`[x402] ${new Date().toISOString().slice(11, 23)} council handler read`);
   if (!market) return NextResponse.json({ success: false, error: "no such market" }, { status: 404 });
   const voices: CouncilOpinion[] = [...opinions, ...(take ? [{ slug: take.slug, lean: take.lean, confidence: take.confidence, text: take.text, at: take.at }] : [])];
   const signal = councilSignal(voices);

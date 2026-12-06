@@ -62,13 +62,17 @@ export async function postLog(
   body: Record<string, unknown>,
   env: Record<string, string | undefined> = process.env,
   keyEnv = "ORACLE_KEY",
+  /** A tx this key just sent: the post takes the next nonce explicitly (a lagging RPC node can hand back a stale one). */
+  after?: Hex,
 ): Promise<LogReceipt | null> {
   const chain = serverMarketChains(env).chains.xlayer;
   const address = chain.contracts.mimirLog;
   const key = env[keyEnv]?.trim();
   if (!address || !key || !/^0x[0-9a-fA-F]{64}$/.test(key)) return null;
   const wallet = createWalletClient({ account: privateKeyToAccount(key as Hex), chain: viemChainOf(chain), transport: chainTransport(chain) });
-  const tx = await wallet.writeContract({ address, abi: MIMIR_LOG_ABI, functionName: "post", args: [LOG_TOPIC_INDEX[topic], logPayload(kind, body)] });
+  const sent = after ? await chainPublicClient(chain).getTransaction({ hash: after }).catch(() => null) : null;
+  const nonce = sent ? sent.nonce + 1 : undefined;
+  const tx = await wallet.writeContract({ address, abi: MIMIR_LOG_ABI, functionName: "post", args: [LOG_TOPIC_INDEX[topic], logPayload(kind, body)], ...(nonce !== undefined ? { nonce } : {}) });
   const receipt = await chainPublicClient(chain).waitForTransactionReceipt({ hash: tx, timeout: 60_000 });
   if (receipt.status !== "success") throw new Error(`MimirLog post reverted (${tx})`);
   let sequence = 0;

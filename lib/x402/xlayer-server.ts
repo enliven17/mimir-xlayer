@@ -14,6 +14,7 @@ import { x402ResourceServer, type FacilitatorClient, type RouteConfig } from "@x
 import { toFacilitatorEvmSigner } from "@x402/evm";
 import { ExactEvmScheme as ExactEvmFacilitator } from "@x402/evm/exact/facilitator";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
+import { after } from "next/server";
 import { createWalletClient, publicActions, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
@@ -67,9 +68,16 @@ let server: x402ResourceServer | null = null;
 export function x402Server(): x402ResourceServer {
   if (server) return server;
   server = new x402ResourceServer(lazyFacilitator()).register(X402_NETWORK, new ExactEvmScheme());
+  // Timing breadcrumbs in the function log (a paid call must finish inside the platform's time limit).
+  const t0 = () => `${new Date().toISOString().slice(11, 23)}`;
+  server.onBeforeVerify(async () => console.info(`[x402] ${t0()} verify start`));
+  server.onAfterVerify(async () => console.info(`[x402] ${t0()} verify done`));
+  server.onBeforeSettle(async () => console.info(`[x402] ${t0()} settle start`));
   server.onAfterSettle(async ({ requirements, result }) => {
+    console.info(`[x402] ${t0()} settle done ok=${result.success} tx=${result.transaction}`);
     if (!result.success) return;
-    await postLog(
+    // After the response: the buyer never waits on the ledger post (a serverless call has a hard time limit).
+    after(() => postLog(
       "ledger",
       "x402-sale",
       {
@@ -83,7 +91,8 @@ export function x402Server(): x402ResourceServer {
       },
       process.env,
       facilitatorKeyEnv() ?? "ORACLE_KEY",
-    ).catch((err) => console.warn(`[x402] MimirLog ledger: ${(err as Error).message}`));
+      result.transaction as Hex,
+    ).catch((err) => console.warn(`[x402] MimirLog ledger: ${(err as Error).message}`)));
   });
   return server;
 }
