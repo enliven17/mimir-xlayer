@@ -5,6 +5,7 @@
  * ledger topic, so an agent's revenue can be audited from the chain.
  *
  *   X402_FACILITATOR_KEY   the key that submits settlements (OKB for gas); ORACLE_KEY when unset
+ *   X402_LEDGER_KEY        a MimirLog writer for the sale ledger (OKB for gas); the facilitator's key when unset
  *
  * Self-facilitated: the upstream @x402/evm "exact" scheme is chain-agnostic, and OKX's hosted facilitator needs an
  * OKX API key and covers only its own tokens. Server only.
@@ -16,7 +17,7 @@ import { ExactEvmScheme as ExactEvmFacilitator } from "@x402/evm/exact/facilitat
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { after } from "next/server";
 import { createWalletClient, publicActions, type Hex } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { nonceManager, privateKeyToAccount } from "viem/accounts";
 
 import { chainTransport, viemChainOf } from "../chains/client";
 import { serverMarketChains } from "../chains/registry";
@@ -33,11 +34,15 @@ function facilitatorKeyEnv(): string | null {
   return null;
 }
 
+/** X402_LEDGER_KEY: a MimirLog writer that only posts the ledger, so it never races the facilitator's settlements. */
+const ledgerKeyEnv = () => (/^0x[0-9a-fA-F]{64}$/.test(process.env.X402_LEDGER_KEY?.trim() ?? "") ? "X402_LEDGER_KEY" : null);
+
 /** A FacilitatorClient that runs the facilitator in-process instead of over HTTP. */
 function localFacilitator(): FacilitatorClient {
   const keyEnv = facilitatorKeyEnv();
   if (!keyEnv) throw new Error("x402: set X402_FACILITATOR_KEY (or ORACLE_KEY) to settle payments");
-  const account = privateKeyToAccount(process.env[keyEnv]!.trim() as Hex);
+  // The facilitator sends one settlement per paid call: track its nonce locally, a lagging RPC node can return a stale one.
+  const account = privateKeyToAccount(process.env[keyEnv]!.trim() as Hex, { nonceManager });
   const client = createWalletClient({ account, chain: viemChainOf(chain), transport: chainTransport(chain) }).extend(publicActions);
   const signer = toFacilitatorEvmSigner({
     address: account.address,
@@ -90,8 +95,9 @@ export function x402Server(): x402ResourceServer {
         network: result.network,
       },
       process.env,
-      facilitatorKeyEnv() ?? "ORACLE_KEY",
-      result.transaction as Hex,
+      // Not the facilitator's key: two back-to-back sends from one key are what stalled paid calls.
+      ledgerKeyEnv() ?? facilitatorKeyEnv() ?? "ORACLE_KEY",
+      ledgerKeyEnv() ? undefined : (result.transaction as Hex),
     ).catch((err) => console.warn(`[x402] MimirLog ledger: ${(err as Error).message}`)));
   });
   return server;

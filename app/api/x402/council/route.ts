@@ -19,6 +19,7 @@ import { usdcRoute, x402Server } from "@/lib/x402/xlayer-server";
 import { agentAddress } from "@/lib/xlayer/agents";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const payTo = agentAddress("council");
 const price = /^\d+(\.\d{1,6})?$/.test(process.env.X402_COUNCIL_PRICE ?? "") ? process.env.X402_COUNCIL_PRICE! : "0.01";
