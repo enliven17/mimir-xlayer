@@ -59,7 +59,7 @@ function isHttpUrl(s: string) {
 }
 
 /** Markets one account may open in 24 hours, so a bot cannot flood the arena or the oracle's queue. */
-const MARKETS_PER_DAY = 3;
+const MARKETS_PER_DAY = 5;
 
 export default function MarketCreateForm() {
   const router = useRouter();
