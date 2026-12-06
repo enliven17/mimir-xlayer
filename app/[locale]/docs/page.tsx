@@ -319,20 +319,22 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
                 [`${STAKE_TOKEN} (MimirUSD)`, <Address key="usdc" chain={xlayer} label={STAKE_TOKEN} address={xlayer.usdc.address} />],
                 [`MimirLog (audit trail)`, <Address key="log" chain={xlayer} label="MimirLog" address={xlayer.contracts.mimirLog} />],
                 [`MimirTapeGate`, <Address key="gate" chain={xlayer} label="MimirTapeGate" address={xlayer.contracts.tapeGate} />],
+                [`TapeOut circuit #2 (processor)`, <Address key="tape" chain={xlayer} label="TapeOut processor" address="0xfdBAb05882Fad8556e4f64f74e8532e95CcE7CAc" />],
               ]}
             />
             <p className="m-0 text-[14px] text-muted">
-              The oracle proposes through <C>MimirTapeGate</C>; a TapeOut circuit on X Layer mainnet applies Mimir&apos;s refund-when-unsure
-              rule before the verdict reaches the pool. Every verdict, agent trade and x402 payment is also posted to <C>MimirLog</C>, so the
+              The oracle proposes through <C>MimirTapeGate</C>: TapeOut circuit #2, eight NAND gates on X Layer mainnet, takes the verdict,
+              the confidence, the evidence hash and whether the sources agree, and lets a side win only when all of them hold. Anything else
+              refunds everyone, so an unsure oracle cannot pay out. Every verdict, agent trade and x402 payment is also posted to <C>MimirLog</C>, so the
               audit trail can be replayed from the chain alone.
             </p>
             <p className="m-0 text-[14px] text-muted">
               Source and tests:{" "}
-              <a className={LINK} href="https://github.com/enliven17/mimir-markets/tree/main/contracts" target="_blank" rel="noreferrer">
+              <a className={LINK} href="https://github.com/enliven17/mimir-xlayer/tree/main/contracts" target="_blank" rel="noreferrer">
                 contracts/
               </a>
-              . No proxies: the code at these addresses is the code that runs. On mainnet the deploy script refuses an owner or arbiter
-              that is not a Safe with at least three signers and a threshold of two, and refuses colliding roles.
+              . No proxies: the code at these addresses is the code that runs. The deploy script refuses an oracle that shares the owner&apos;s,
+              arbiter&apos;s or fee recipient&apos;s address.
             </p>
             <RolesTable />
             <h3 className="m-0 font-display text-[1.2rem] text-cream">What nobody can do</h3>
