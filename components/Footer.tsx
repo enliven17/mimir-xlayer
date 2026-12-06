@@ -29,7 +29,7 @@ import { ExternalMark } from "@/components/ExternalMark";
 // The closer is home-only; its SplitText reveal loads only there.
 const SplitReveal = dynamic(() => import("@/components/motion/SplitReveal"));
 
-const REPO_URL = "https://github.com/enliven17/mimir-ethglobal";
+const REPO_URL = "https://github.com/enliven17/mimir-xlayer";
 const OPENAPI_URL = `${REPO_URL}/blob/main/docs/openapi-agent-v1.yaml`;
 // The pool contract stands for the markets here: every contract is listed on /docs.
 const primaryChain = MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain];

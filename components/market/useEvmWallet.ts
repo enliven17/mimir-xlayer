@@ -210,7 +210,11 @@ export async function disconnectEvm(): Promise<void> {
 export async function sendEvmTransaction(chainId: number, tx: { from: Address; to: Address; data?: Hex; value?: Hex }): Promise<Hex> {
   const p = await need(tx.from);
   await switchEvmChain(chainId);
-  return (await p.request({ method: "eth_sendTransaction", params: [tx] })) as Hex;
+  // Suggest the chain's own fees: wallets' defaults overprice X Layer (~1.5 gwei vs ~0.02), which can block a small balance.
+  const c = Object.values(MARKET_CHAINS.chains).find((m) => m.chainId === chainId);
+  const fees = c ? await chainPublicClient(c).estimateFeesPerGas().catch(() => null) : null;
+  const params = fees ? { ...tx, maxFeePerGas: numberToHex(fees.maxFeePerGas), maxPriorityFeePerGas: numberToHex(fees.maxPriorityFeePerGas) } : tx;
+  return (await p.request({ method: "eth_sendTransaction", params: [params] })) as Hex;
 }
 
 /** A plain native (OKB) transfer on `chainId` from the connected wallet. Returns the tx hash. */
