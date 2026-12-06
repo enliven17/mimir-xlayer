@@ -4,13 +4,11 @@
  * GET  /api/launch?owner=<0x...>   that wallet's agents (public views).
  */
 import { api } from "@/convex/_generated/api";
-import { circleBlockchain } from "@/lib/chains/house";
-import { MARKET_CHAINS } from "@/lib/chains/registry";
 import { normalizeOwner } from "@/lib/owner";
 import { checkKey } from "@/lib/launch/byok";
 import { CreateBody, create } from "@/lib/launch/flow";
 import { fail, launchCx, readSigned } from "@/lib/launch/request";
-import { createWallets } from "@/lib/server/circle-w3s";
+import { agentAccount, LOCAL_WALLET_PREFIX } from "@/lib/server/agent-keys";
 import { allowRequest, clientIp, tooManyRequests } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -39,10 +37,9 @@ export async function POST(req: Request) {
       checkKey: (p, k, m) => checkKey(p, k, m),
       // Its X Layer wallet (Circle EVM-TESTNET / EVM). It needs OKB for gas, sent by its owner or Mimir.
       wallets: {
-        xlayer: async (slug) => {
-          const [w] = await createWallets([slug], circleBlockchain(MARKET_CHAINS.chains.xlayer.network), "mimir-launch");
-          return { id: w.id, address: w.address };
-        },
+        // A local wallet derived from AGENT_KEY_SEED (lib/server/agent-keys.ts): the agent runtime signs for it the same
+        // way it signs for the council. The "launch-" prefix keeps it apart from a council persona's key.
+        xlayer: async (slug) => ({ id: `${LOCAL_WALLET_PREFIX}launch-${slug}`, address: agentAccount(`launch-${slug}`).address }),
       },
     }, g.owner, parsed.data);
     if (!r.ok) return fail(r.status, r.error);
