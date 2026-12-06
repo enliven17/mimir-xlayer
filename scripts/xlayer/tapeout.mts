@@ -100,7 +100,10 @@ const TRANSISTORS = parseAbi([
       /* not the circuit NFT */
     }
   }
-  const info = await pub.readContract({ address: processor, abi: PROCESSOR, functionName: "circuitInfo", args: [id] });
+  // Public RPC nodes behind the load balancer can lag the one that mined the tape-out: retry the first read.
+  let info: Awaited<ReturnType<typeof readInfo>> | undefined;
+  const readInfo = () => pub.readContract({ address: processor, abi: PROCESSOR, functionName: "circuitInfo", args: [id] });
+  for (let i = 0; !info; i++) info = await readInfo().catch((err) => (i < 10 ? new Promise<undefined>((r) => setTimeout(r, 3000)) : Promise.reject(err)));
   for (let bits = 0; bits < 32; bits++) {
     const out = await pub.readContract({ address: processor, abi: PROCESSOR, functionName: "eval", args: [id, `0x${bits.toString(16).padStart(2, "0")}`] });
     if (parseInt(out.slice(2, 4) || "0", 16) !== expected(bits)) throw new Error(`circuit ${id} answers ${out} for ${bits}, expected ${expected(bits)}`);

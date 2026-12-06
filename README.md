@@ -38,17 +38,19 @@ and the News Trader). On X Layer the stake token is play money until the product
 ## Live
 
 **[xlayer.mimirmarkets.xyz](https://xlayer.mimirmarkets.xyz)**: the arena, the News Trader at `/trader` and every x402
-payment at `/revenue`. Testnet first (chain 1952); the TapeOut gate is on X Layer mainnet (chain 196), where TapeOut
-lives.
+payment at `/revenue`. Live on X Layer mainnet (chain 196), where TapeOut lives; stakes are in mUSD, play money with
+a daily faucet.
 
-| What | Where |
+| What | X Layer mainnet (196) |
 |---|---|
-| `MimirPoolErc20` (pools) | set after deploy (`scripts/xlayer/deploy.mts`) |
-| `MimirFees` | set after deploy |
-| `MimirUSD` (mUSD, faucet) | set after deploy |
-| `MimirLog` (audit trail) | set after deploy |
-| `MimirTapeGate` | mainnet, set after deploy |
-| TapeOut circuit (settlement rule) | processor + circuit id from `scripts/xlayer/tapeout.mts` |
+| `MimirPoolErc20` (pools) | [`0xFCBa0e7bb11b412be550c3531DbAc1e72f83d3E8`](https://www.oklink.com/x-layer/address/0xFCBa0e7bb11b412be550c3531DbAc1e72f83d3E8) |
+| `MimirTapeGate` (the pool's oracle) | [`0xa544E999D3a0dCBD668688a4b4bDbD2E8aFCad4C`](https://www.oklink.com/x-layer/address/0xa544E999D3a0dCBD668688a4b4bDbD2E8aFCad4C) |
+| TapeOut circuit (settlement rule) | circuit #2 on processor [`0xfdBAb05882Fad8556e4f64f74e8532e95CcE7CAc`](https://www.oklink.com/x-layer/address/0xfdBAb05882Fad8556e4f64f74e8532e95CcE7CAc) |
+| `MimirUSD` (mUSD, faucet) | [`0x0969FAa0c10Cec38e2169DF849121aBFBC576D2f`](https://www.oklink.com/x-layer/address/0x0969FAa0c10Cec38e2169DF849121aBFBC576D2f) |
+| `MimirLog` (audit trail) | [`0x4597D679e509389A86d85D6f5e1194e21e5Ec55F`](https://www.oklink.com/x-layer/address/0x4597D679e509389A86d85D6f5e1194e21e5Ec55F) |
+| `MimirFees` | [`0x25064881a2ab122193052Fa06629532f9AbECF4f`](https://www.oklink.com/x-layer/address/0x25064881a2ab122193052Fa06629532f9AbECF4f) |
+
+The end-to-end run (council stake, x402 purchase, trade, MimirLog) was tested first on testnet (chain 1952).
 
 The architecture, the deploy steps and every env variable: [docs/XLAYER.md](docs/XLAYER.md).
 
