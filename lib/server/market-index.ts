@@ -64,5 +64,7 @@ export async function arcMarketList(kind?: "vs" | "pool", chain?: MarketChainId)
 export async function arcMarketDetail(kind: "vs" | "pool", marketId: number, chain: MarketChainId = "xlayer") {
   const c = convex();
   if (!c) return chainMarketDetail(kind, marketId, chain);
-  return c.query(api.markets.market, { chain, kind, marketId }).catch(() => chainMarketDetail(kind, marketId, chain));
+  // A market the indexer has not reached yet (it runs every few minutes) is read from the chain.
+  const row = await c.query(api.markets.market, { chain, kind, marketId }).catch(() => null);
+  return row ?? chainMarketDetail(kind, marketId, chain);
 }

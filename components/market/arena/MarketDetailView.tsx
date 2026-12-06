@@ -58,11 +58,33 @@ function useWide(): boolean {
   return wide;
 }
 
+/** Until the indexer reaches a new market (Convex answers null), poll its row from the chain through /api/index. */
+function useChainFallback<T>(indexed: T | null | undefined, chain: MarketChainId, kind: ArcMarketKind, marketId: number): T | null | undefined {
+  const [row, setRow] = useState<T | null | undefined>(undefined);
+  useEffect(() => {
+    if (indexed !== null) return;
+    let live = true;
+    const load = () =>
+      fetch(`/api/index?q=market&chain=${chain}&kind=${kind}&id=${marketId}`)
+        .then((r) => (r.ok ? (r.json() as Promise<T | null>) : null))
+        .then((r) => live && setRow(r ?? null))
+        .catch(() => live && setRow(null));
+    void load();
+    const t = setInterval(load, 5000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [indexed, chain, kind, marketId]);
+  return indexed === null && row !== undefined ? row : indexed === null ? undefined : indexed;
+}
+
 export default function MarketDetailView({ chain = "xlayer", kind, marketId }: { chain?: MarketChainId; kind: ArcMarketKind; marketId: number }) {
   // Right after the creator opened it (MarketCreateForm sends ?new=1): the share prompt instead of the small buttons.
   const [fresh, setFresh] = useState(false);
   useEffect(() => setFresh(new URLSearchParams(window.location.search).get("new") === "1"), []);
-  const m = useQuery(api.markets.market, { chain, kind, marketId });
+  const indexed = useQuery(api.markets.market, { chain, kind, marketId });
+  const m = useChainFallback(indexed, chain, kind, marketId);
   const cfg = marketChain(chain);
   // Live bets: a chip flies into the side that was backed and the bar jolts (BetFx.tsx).
   const bets = useNewBets(m?.events);
