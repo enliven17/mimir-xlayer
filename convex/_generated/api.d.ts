@@ -28,6 +28,8 @@ import type * as launchCopyJobs from "../launchCopyJobs.js";
 import type * as launchMarkets from "../launchMarkets.js";
 import type * as launchMarketsDb from "../launchMarketsDb.js";
 import type * as launchTick from "../launchTick.js";
+import type * as ledger from "../ledger.js";
+import type * as ledgerNode from "../ledgerNode.js";
 import type * as marketDeployment from "../marketDeployment.js";
 import type * as marketDeploymentGuard from "../marketDeploymentGuard.js";
 import type * as markets from "../markets.js";
@@ -66,6 +68,8 @@ declare const fullApi: ApiFromModules<{
   launchMarkets: typeof launchMarkets;
   launchMarketsDb: typeof launchMarketsDb;
   launchTick: typeof launchTick;
+  ledger: typeof ledger;
+  ledgerNode: typeof ledgerNode;
   marketDeployment: typeof marketDeployment;
   marketDeploymentGuard: typeof marketDeploymentGuard;
   markets: typeof markets;

@@ -5,7 +5,7 @@
  * ledger topic, so an agent's revenue can be audited from the chain.
  *
  *   X402_FACILITATOR_KEY   the key that submits settlements (OKB for gas); ORACLE_KEY when unset
- *   X402_LEDGER_KEY        a MimirLog writer for the sale ledger (OKB for gas); the facilitator's key when unset
+ *   MIMIR_LEDGER_SECRET    queues each sale in Convex, which posts it to MimirLog (X402_LEDGER_KEY there)
  *
  * Self-facilitated: the upstream @x402/evm "exact" scheme is chain-agnostic, and OKX's hosted facilitator needs an
  * OKX API key and covers only its own tokens. Server only.
@@ -15,13 +15,15 @@ import { x402ResourceServer, type FacilitatorClient, type RouteConfig } from "@x
 import { toFacilitatorEvmSigner } from "@x402/evm";
 import { ExactEvmScheme as ExactEvmFacilitator } from "@x402/evm/exact/facilitator";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
-import { after } from "next/server";
 import { createWalletClient, publicActions, type Hex } from "viem";
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
 
 import { chainTransport, viemChainOf } from "../chains/client";
 import { serverMarketChains } from "../chains/registry";
-import { postLog } from "../xlayer/log";
+import { ConvexHttpClient } from "convex/browser";
+
+import { api } from "../../convex/_generated/api";
+import { internalSecret } from "../internal-secrets";
 
 const chain = serverMarketChains().chains.xlayer;
 /** CAIP-2: eip155:196 on mainnet, eip155:1952 on testnet. */
@@ -33,9 +35,6 @@ function facilitatorKeyEnv(): string | null {
   }
   return null;
 }
-
-/** X402_LEDGER_KEY: a MimirLog writer that only posts the ledger, so it never races the facilitator's settlements. */
-const ledgerKeyEnv = () => (/^0x[0-9a-fA-F]{64}$/.test(process.env.X402_LEDGER_KEY?.trim() ?? "") ? "X402_LEDGER_KEY" : null);
 
 /** A FacilitatorClient that runs the facilitator in-process instead of over HTTP. */
 function localFacilitator(): FacilitatorClient {
@@ -81,24 +80,22 @@ export function x402Server(): x402ResourceServer {
   server.onAfterSettle(async ({ requirements, result }) => {
     console.info(`[x402] ${t0()} settle done ok=${result.success} tx=${result.transaction}`);
     if (!result.success) return;
-    // After the response: the buyer never waits on the ledger post (a serverless call has a hard time limit).
-    after(() => postLog(
-      "ledger",
-      "x402-sale",
-      {
-        resource: (requirements.extra as Record<string, unknown> | undefined)?.resource ?? null,
-        payTo: requirements.payTo,
-        payer: result.payer ?? null,
-        amount: requirements.amount,
-        asset: requirements.asset,
-        tx: result.transaction,
-        network: result.network,
-      },
-      process.env,
-      // Not the facilitator's key: two back-to-back sends from one key are what stalled paid calls.
-      ledgerKeyEnv() ?? facilitatorKeyEnv() ?? "ORACLE_KEY",
-      ledgerKeyEnv() ? undefined : (result.transaction as Hex),
-    ).catch((err) => console.warn(`[x402] MimirLog ledger: ${(err as Error).message}`)));
+    // Queued in Convex, which posts it to MimirLog (convex/ledger.ts): this web call only waits for a database write.
+    const url = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();
+    const secret = internalSecret("ledger");
+    if (!url || !secret) return;
+    const body = {
+      resource: (requirements.extra as Record<string, unknown> | undefined)?.resource ?? null,
+      payTo: requirements.payTo,
+      payer: result.payer ?? null,
+      amount: requirements.amount,
+      asset: requirements.asset,
+      tx: result.transaction,
+      network: result.network,
+    };
+    await new ConvexHttpClient(url)
+      .mutation(api.ledger.enqueue, { secret, kind: "x402-sale", body: JSON.stringify(body) })
+      .catch((err) => console.warn(`[x402] ledger queue: ${(err as Error).message}`));
   });
   return server;
 }

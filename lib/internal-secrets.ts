@@ -4,16 +4,18 @@
  *   events  MIMIR_EVENTS_SECRET  the backend posting market events to /api/telegram/market-events
  *   admin   MIMIR_ADMIN_SECRET   the site reading the admin overview (convex/admin.ts)
  *   launch  MIMIR_LAUNCH_SECRET  the site creating and launching hosted agents (convex/launch.ts)
+ *   ledger  MIMIR_LEDGER_SECRET  the site queueing x402 sales for MimirLog (convex/ledger.ts)
  * During the rollout each falls back to the old single MIMIR_INTERNAL_SECRET when its own is not set.
  * Shared by Next and Convex (no Node APIs).
  */
-export type SecretPurpose = "store" | "events" | "admin" | "launch";
+export type SecretPurpose = "store" | "events" | "admin" | "launch" | "ledger";
 
 export const SECRET_ENV: Record<SecretPurpose, string> = {
   store: "MIMIR_STORE_SECRET",
   events: "MIMIR_EVENTS_SECRET",
   admin: "MIMIR_ADMIN_SECRET",
   launch: "MIMIR_LAUNCH_SECRET",
+  ledger: "MIMIR_LEDGER_SECRET",
 };
 
 type Env = Record<string, string | undefined>;
