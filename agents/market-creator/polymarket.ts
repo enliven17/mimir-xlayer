@@ -189,7 +189,8 @@ export async function fetchPolymarketCandidates(limit = 12, now = Date.now()): P
  * end date: betting closes when trading does, and the oracle then waits for UMA.
  */
 export function polymarketDraft(c: PolymarketCandidate): DraftClaim | null {
-  const question = c.question.trim();
+  // The close date stays in the title (the oracle and the decidability check need a dated claim); the source does not.
+  const question = `${c.question.trim().replace(/\?$/, "")}, decided on or before ${formatDay(c.endDate)}?`;
   if (Buffer.byteLength(question, "utf8") > MAX_QUESTION_BYTES) return null;
   const short = clampBytes(c.question.replace(/\?$/, ""), 60);
   return {

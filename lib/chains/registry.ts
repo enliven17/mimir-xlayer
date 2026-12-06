@@ -117,7 +117,7 @@ export function xlayerMarketChain(env: XLayerEnv = {}): MarketChain {
   const mainnet = network === "mainnet";
   const rpcUrls = parseRpcUrls(env.rpcUrl);
   if (!rpcUrls.length) {
-    rpcUrls.push(...(mainnet ? ["https://rpc.xlayer.tech", "https://xlayerrpc.okx.com"] : ["https://testrpc.xlayer.tech/terigon", "https://xlayertestrpc.okx.com/terigon"]));
+    rpcUrls.push(...(mainnet ? ["https://rpc.xlayer.tech", "https://xlayerrpc.okx.com", "https://xlayer.drpc.org", "https://196.rpc.thirdweb.com"] : ["https://testrpc.xlayer.tech/terigon", "https://xlayertestrpc.okx.com/terigon"]));
   }
   const usdc = addressOrNull(env.usdc);
   const contracts = {

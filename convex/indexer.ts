@@ -48,11 +48,11 @@ export const sync = internalAction({
     for (let i = 0; i < MAX_CHUNKS && from <= head; i++) {
       const to = from + CHUNK - 1n < head ? from + CHUNK - 1n : head;
       // No topic filter: the RPC's range limit is far lower with one, so take every log and keep the known events.
-      const [v3Raw, poolRaw, logRaw] = await Promise.all([
-        mimirV3 ? client.getLogs({ address: mimirV3, fromBlock: from, toBlock: to }) : Promise.resolve([]),
-        client.getLogs({ address: mimirPool, fromBlock: from, toBlock: to }),
-        mimirLog ? client.getLogs({ address: mimirLog, fromBlock: from, toBlock: to }) : Promise.resolve([]),
-      ]);
+      // One request per chunk for every contract: public RPCs rate-limit Convex's shared egress, so fewer calls matter.
+      const addresses = [mimirPool, ...(mimirV3 ? [mimirV3] : []), ...(mimirLog ? [mimirLog] : [])];
+      const raw = await client.getLogs({ address: addresses, fromBlock: from, toBlock: to });
+      const of = (a: string | null | undefined) => (a ? raw.filter((l) => l.address.toLowerCase() === a.toLowerCase()) : []);
+      const [v3Raw, poolRaw, logRaw] = [of(mimirV3), of(mimirPool), of(mimirLog)];
       const auditLogs = parseEventLogs({ abi: MIMIR_LOG_ABI, logs: logRaw, eventName: "Message", strict: false });
       const v3Logs = parseEventLogs({ abi: V3_ABI, logs: v3Raw, strict: false });
       const poolLogs = parseEventLogs({ abi: POOL_ABI, logs: poolRaw, strict: false });
